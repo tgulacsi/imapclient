@@ -31,7 +31,7 @@ import (
 	// msgraph "github.com/microsoftgraph/msgraph-sdk-go"
 	msgraphcore "github.com/microsoftgraph/msgraph-sdk-go-core"
 
-	msgraph "github.com/tgulacsi/imapclient/graph/msgraph"
+	msgraph "github.com/tgulacsi/imapclient/graph/msgraphsdk"
 	// "github.com/microsoftgraph/msgraph-sdk-go/models"
 	"github.com/tgulacsi/imapclient/graph/msgraph/models"
 	// graphusers "github.com/microsoftgraph/msgraph-sdk-go/users"

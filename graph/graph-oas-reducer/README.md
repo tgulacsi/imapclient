@@ -6,11 +6,13 @@ transitive `$ref` closure of the referenced components.
 
 Kept paths:
 
+- `/me` (GET only) and `/me/sendMail`
 - `/me/mailFolders/**` and `/me/messages/**`
-- `/users/{user-id}/mailFolders/**` and `/users/{user-id}/messages/**`
+- `/users/{user-id}/mailFolders/**`, `/users/{user-id}/messages/**` and
+  `/users/{user-id}/sendMail`
 - with `-include-users-list`: `GET /users` and `GET /users/{user-id}` (mailbox iteration)
 
-Everything else (`/admin`, `/me/sendMail`, `/users/{user-id}/manager`, ...) is dropped.
+Everything else (`/admin`, `/users/{user-id}/manager`, ...) is dropped.
 
 ## Usage
 
@@ -36,6 +38,8 @@ go run . -in ../openapi.yaml -out graph-mail.openapi.yaml -quiet
 | `-include-users-list` | `false` | Keep `GET /users` and `GET /users/{user-id}`. |
 | `-follow-discriminator-mappings` | `false` | Keep every schema referenced from a discriminator mapping (full polymorphic closure; see below). |
 | `-drop-discriminators` | `false` | Remove all `discriminator` objects (needed by some code generators; see below). Cannot be combined with `-follow-discriminator-mappings`. |
+| `-simplify-anyof` | `false` | Collapse `anyOf: [$ref X, free-form object]` to `$ref X`; avoids union wrapper types in generated Go code. |
+| `-keep-schemas` | `""` | Comma-separated extra schema names to keep, e.g. `microsoft.graph.fileAttachment` for `sendMail`. |
 | `-quiet` | `false` | Suppress the summary and warnings on stderr. |
 
 ## Discriminator mappings
@@ -80,20 +84,32 @@ Tested result: 880 Go files, 2.7-8.7 MB depending on whether
 
 `oapi-codegen` cannot merge two schemas that both declare a discriminator, and
 Graph declares one on nearly every base type (`entity`, `outlookItem`,
-`message`, ...). Generate a codegen-friendly variant first:
+`message`, ...). It also turns Graph's `anyOf: [$ref, free-form object]` fields
+into union wrapper types. The repository therefore generates from a rewritten
+spec (`graph/gen.go`):
 
 ```sh
-go run . -in ../openapi.yaml -out graph-mail.oapi.yaml -drop-discriminators
+# from the graph/ directory
+go run ./graph-oas-reducer -in openapi.yaml -out graph-mail.openapi.yaml \
+  -include-users-list -drop-discriminators -simplify-anyof \
+  -keep-schemas microsoft.graph.fileAttachment
 
-go tool oapi-codegen -generate types,client \
-  -o graph.gen.go -package graph graph-mail.oapi.yaml
+go tool oapi-codegen -generate types,client,skip-prune \
+  -o msgraph/msgraph.gen.go -package msgraph graph-mail.openapi.yaml
 ```
 
-Tested with `oapi-codegen` v2.9.0 and `-include-users-list`: 367 client
-methods, 6.3 MB, compiles. The generated code uses `runtime.JSONMarshal`, so it
-needs `github.com/oapi-codegen/runtime` v1.9.1 or newer. Polymorphic
-`@odata.type` handling is lost: `discriminator` is removed and `allOf` is
-flattened.
+`skip-prune` is needed because `fileAttachment` is only referenced from the
+`sendMail` JSON body, not from a `$ref` in the trimmed paths.
+
+Tested with `oapi-codegen` v2.9.0 and `-include-users-list`: ~3400 generated
+types, 177 paths. The generated code uses `runtime.JSONMarshal`, so it needs
+`github.com/oapi-codegen/runtime` v1.9.1 or newer. Polymorphic `@odata.type`
+handling is lost: `discriminator` is removed and `allOf` is flattened.
+
+`graph/graph.go` wraps the generated types with the getter/setter API used by
+the rest of the module. Null fields are stripped from request bodies to avoid
+PATCHing explicit `null`s for every property the generated structs declare
+without `omitempty`.
 
 ### Other generators
 
@@ -111,10 +127,13 @@ go test ./...
 The tests use an inline fixture and cover:
 
 - mail path selection and dropping of unrelated paths
+- `/me`, sendMail and the user mail paths
 - keeping all operations (not just `GET`) of a kept path item
 - the `-include-users-list` behaviour
 - transitive `$ref` closure, including `discriminator.mapping` targets
 - pruning of unreachable components and mapping entries
+- extra schemas kept with `-keep-schemas`
+- `anyOf` simplification
 - security schemes, tags and metadata
 - the "no paths matched" error
 

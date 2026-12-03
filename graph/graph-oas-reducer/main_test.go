@@ -90,6 +90,24 @@ paths:
       responses:
         "200":
           description: ok
+  /me:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user'
+    patch:
+      responses:
+        "204":
+          description: no content
+  /users/{user-id}/sendMail:
+    post:
+      responses:
+        "202":
+          description: accepted
   /admin:
     get:
       responses:
@@ -114,6 +132,13 @@ components:
   schemas:
     entity:
       type: object
+    user:
+      allOf:
+        - $ref: '#/components/schemas/entity'
+        - type: object
+          properties:
+            displayName:
+              type: string
     mailFolder:
       allOf:
         - $ref: '#/components/schemas/entity'
@@ -172,6 +197,15 @@ func mustReduceFollow(t *testing.T, spec string, includeUsersList bool) (map[str
 
 func reduceDoc(t *testing.T, spec string, includeUsersList, followMappings bool) (map[string]any, []string) {
 	t.Helper()
+	return reduceDocOpts(t, spec, reduceOptions{
+		includeUsersList: includeUsersList,
+		followMappings:   followMappings,
+		pruneMappings:    !followMappings,
+	})
+}
+
+func reduceDocOpts(t *testing.T, spec string, opts reduceOptions) (map[string]any, []string) {
+	t.Helper()
 
 	var raw any
 	if err := yaml.Unmarshal([]byte(spec), &raw); err != nil {
@@ -182,7 +216,7 @@ func reduceDoc(t *testing.T, spec string, includeUsersList, followMappings bool)
 		t.Fatal("fixture is not a mapping")
 	}
 
-	out, _, warnings, err := reduce(doc, includeUsersList, followMappings, !followMappings)
+	out, _, warnings, err := reduce(doc, opts)
 	if err != nil {
 		t.Fatalf("reduce: %v", err)
 	}
@@ -251,11 +285,14 @@ func TestReduceKeepsOnlyMailPaths(t *testing.T) {
 	out := mustReduce(t, testSpec, false)
 
 	wantPaths(t, out,
+		"/me",
 		"/me/mailFolders",
 		"/me/mailFolders/{mailFolder-id}/messages",
 		"/me/messages",
 		"/me/messages/{message-id}/attachments",
+		"/me/sendMail",
 		"/users/{user-id}/mailFolders",
+		"/users/{user-id}/sendMail",
 	)
 
 	// All methods of a kept path must survive, not just GET.
@@ -266,19 +303,30 @@ func TestReduceKeepsOnlyMailPaths(t *testing.T) {
 	if _, ok := mailFolders["delete"]; !ok {
 		t.Error("DELETE /me/mailFolders was dropped")
 	}
+	// /me itself only needs GET.
+	me := asMap(asMap(out["paths"])["/me"])
+	if _, ok := me["get"]; !ok {
+		t.Error("GET /me was dropped")
+	}
+	if _, ok := me["patch"]; ok {
+		t.Error("PATCH /me should not be kept")
+	}
 }
 
 func TestReduceWithUsersList(t *testing.T) {
 	out := mustReduce(t, testSpec, true)
 
 	wantPaths(t, out,
+		"/me",
 		"/me/mailFolders",
 		"/me/mailFolders/{mailFolder-id}/messages",
 		"/me/messages",
 		"/me/messages/{message-id}/attachments",
+		"/me/sendMail",
 		"/users",
 		"/users/{user-id}",
 		"/users/{user-id}/mailFolders",
+		"/users/{user-id}/sendMail",
 	)
 
 	user := asMap(asMap(out["paths"])["/users/{user-id}"])
@@ -359,6 +407,23 @@ func TestReduceComponentsAndMetadata(t *testing.T) {
 	}
 }
 
+func TestReduceKeepExtraSchemas(t *testing.T) {
+	out, warnings := reduceDocOpts(t, testSpec, reduceOptions{
+		pruneMappings: true,
+		keepSchemas:   []string{"unusedSchema"},
+	})
+	schemas := asMap(asMap(out["components"])["schemas"])
+	if _, ok := schemas["unusedSchema"]; !ok {
+		t.Error("kept schema unusedSchema is missing")
+	}
+	wantRefsResolve(t, out)
+	for _, w := range warnings {
+		if strings.Contains(w, "unusedSchema") {
+			t.Errorf("unexpected warning: %q", w)
+		}
+	}
+}
+
 func TestStripDiscriminators(t *testing.T) {
 	out := mustReduce(t, testSpec, false)
 
@@ -387,8 +452,43 @@ paths:
 		t.Fatal(err)
 	}
 	doc := normalize(raw).(map[string]any)
-	if _, _, _, err := reduce(doc, false, false, true); err == nil {
+	if _, _, _, err := reduce(doc, reduceOptions{pruneMappings: true}); err == nil {
 		t.Fatal("reduce succeeded, want no-match error")
+	}
+}
+
+func TestSimplifyAnyOf(t *testing.T) {
+	var raw any
+	if err := yaml.Unmarshal([]byte(`
+recipient:
+  properties:
+    emailAddress:
+      anyOf:
+        - $ref: '#/components/schemas/emailAddress'
+        - nullable: true
+          type: object
+genuine:
+  anyOf:
+    - $ref: '#/components/schemas/a'
+    - $ref: '#/components/schemas/b'
+`), &raw); err != nil {
+		t.Fatal(err)
+	}
+	doc := normalize(raw)
+
+	if n := simplifyAnyOfNodes(doc); n != 1 {
+		t.Fatalf("simplified %d anyOf nodes, want 1", n)
+	}
+	email := asMap(asMap(asMap(doc)["recipient"])["properties"])["emailAddress"]
+	emailMap := asMap(email)
+	if got := emailMap["$ref"]; got != "#/components/schemas/emailAddress" {
+		t.Errorf("$ref = %v, want '#/components/schemas/emailAddress'", got)
+	}
+	if _, ok := emailMap["anyOf"]; ok {
+		t.Error("anyOf was not removed")
+	}
+	if _, ok := asMap(asMap(doc)["genuine"])["anyOf"]; !ok {
+		t.Error("genuine two-ref anyOf must be kept")
 	}
 }
 
@@ -399,10 +499,12 @@ func TestIsMailPath(t *testing.T) {
 		"/me/mailFolders/{mailFolder-id}/messages/{message-id}/attachments": true,
 		"/me/messages":                           true,
 		"/me/messages/{message-id}":              true,
+		"/me/sendMail":                           true,
 		"/users/{user-id}/mailFolders":           true,
 		"/users/{user-id}/messages/{message-id}": true,
+		"/users/{user-id}/sendMail":              true,
 		"/me/mailFoldersExtra":                   false,
-		"/me/sendMail":                           false,
+		"/me/sendMailExtra":                      false,
 		"/users":                                 false,
 		"/users/{user-id}":                       false,
 		"/admin":                                 false,

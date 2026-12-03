@@ -35,6 +35,13 @@ type stats struct {
 	componentsOut int
 }
 
+type reduceOptions struct {
+	includeUsersList bool
+	followMappings   bool
+	pruneMappings    bool
+	keepSchemas      []string
+}
+
 type reducer struct {
 	doc            map[string]any
 	components     map[string]any
@@ -52,6 +59,8 @@ func main() {
 	var includeUsersList bool
 	var followMappings bool
 	var dropDiscriminators bool
+	var simplifyAnyOf bool
+	var keepSchemas string
 	var quiet bool
 
 	flag.StringVar(&inPath, "in", "", "input OpenAPI YAML file; when empty, -url is downloaded")
@@ -60,6 +69,8 @@ func main() {
 	flag.BoolVar(&includeUsersList, "include-users-list", false, "also keep GET /users and GET /users/{user-id} for mailbox candidate iteration")
 	flag.BoolVar(&followMappings, "follow-discriminator-mappings", false, "keep every schema referenced by a discriminator mapping; much larger output, but complete polymorphic closures")
 	flag.BoolVar(&dropDiscriminators, "drop-discriminators", false, "remove all discriminator objects; needed by generators that cannot merge allOf chains with discriminators (e.g. oapi-codegen)")
+	flag.BoolVar(&simplifyAnyOf, "simplify-anyof", false, "collapse anyOf: [$ref X, free-form object] to X; avoids union wrapper types in generated code")
+	flag.StringVar(&keepSchemas, "keep-schemas", "", "comma-separated extra schema names to keep (e.g. microsoft.graph.fileAttachment)")
 	flag.BoolVar(&quiet, "quiet", false, "suppress summary on stderr")
 	flag.Parse()
 
@@ -82,7 +93,12 @@ func main() {
 		fatal(errors.New("expected top-level YAML mapping"))
 	}
 
-	out, s, warnings, err := reduce(doc, includeUsersList, followMappings, !followMappings && !dropDiscriminators)
+	out, s, warnings, err := reduce(doc, reduceOptions{
+		includeUsersList: includeUsersList,
+		followMappings:   followMappings,
+		pruneMappings:    !followMappings && !dropDiscriminators,
+		keepSchemas:      strings.Split(keepSchemas, ","),
+	})
 	if err != nil {
 		fatal(err)
 	}
@@ -90,6 +106,10 @@ func main() {
 	droppedDiscriminators := 0
 	if dropDiscriminators {
 		droppedDiscriminators = stripDiscriminators(out)
+	}
+	simplifiedAnyOf := 0
+	if simplifyAnyOf {
+		simplifiedAnyOf = simplifyAnyOfNodes(out)
 	}
 
 	outBytes, err := yaml.Marshal(out)
@@ -106,6 +126,9 @@ func main() {
 		fmt.Fprintf(os.Stderr, "paths: %d -> %d; operations kept: %d; components: %d -> %d\n", s.pathsIn, s.pathsOut, s.opsOut, s.componentsIn, s.componentsOut)
 		if droppedDiscriminators > 0 {
 			fmt.Fprintf(os.Stderr, "dropped %d discriminator objects\n", droppedDiscriminators)
+		}
+		if simplifiedAnyOf > 0 {
+			fmt.Fprintf(os.Stderr, "simplified %d anyOf nodes\n", simplifiedAnyOf)
 		}
 		for _, w := range warnings {
 			fmt.Fprintf(os.Stderr, "warning: %s\n", w)
@@ -131,7 +154,7 @@ func readInput(inPath, srcURL string) ([]byte, error) {
 	return io.ReadAll(resp.Body)
 }
 
-func reduce(doc map[string]any, includeUsersList, followMappings, pruneMappings bool) (map[string]any, stats, []string, error) {
+func reduce(doc map[string]any, opts reduceOptions) (map[string]any, stats, []string, error) {
 	paths := asMap(doc["paths"])
 	if paths == nil {
 		return nil, stats{}, nil, errors.New("input has no paths object")
@@ -147,8 +170,8 @@ func reduce(doc map[string]any, includeUsersList, followMappings, pruneMappings 
 		components:     components,
 		keep:           map[string]map[string]bool{},
 		usedSecurity:   map[string]bool{},
-		followMappings: followMappings,
-		pruneMappings:  pruneMappings,
+		followMappings: opts.followMappings,
+		pruneMappings:  opts.pruneMappings,
 	}
 
 	outPaths := map[string]any{}
@@ -162,7 +185,7 @@ func reduce(doc map[string]any, includeUsersList, followMappings, pruneMappings 
 			continue
 		}
 
-		filtered, keptOps := filterPathItem(p, pathItem, includeUsersList)
+		filtered, keptOps := filterPathItem(p, pathItem, opts.includeUsersList)
 		if keptOps == 0 {
 			continue
 		}
@@ -175,6 +198,14 @@ func reduce(doc map[string]any, includeUsersList, followMappings, pruneMappings 
 
 	if len(outPaths) == 0 {
 		return nil, stats{}, nil, errors.New("path filter matched no paths; check the source spec path templates")
+	}
+
+	for _, name := range opts.keepSchemas {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		r.addRef("#/components/schemas/" + strings.TrimPrefix(name, "#/components/schemas/"))
 	}
 
 	// Root security applies to operations without an operation-level security field.
@@ -217,7 +248,8 @@ func reduce(doc map[string]any, includeUsersList, followMappings, pruneMappings 
 func filterPathItem(path string, item map[string]any, includeUsersList bool) (map[string]any, int) {
 	mail := isMailPath(path)
 	usersList := includeUsersList && isUsersListPath(path)
-	if !mail && !usersList {
+	meRoot := path == "/me"
+	if !mail && !usersList && !meRoot {
 		return nil, 0
 	}
 
@@ -227,7 +259,7 @@ func filterPathItem(path string, item map[string]any, includeUsersList bool) (ma
 		v := item[k]
 		lk := strings.ToLower(k)
 		if httpMethods[lk] {
-			if mail || (usersList && lk == "get") {
+			if mail || (usersList && lk == "get") || (meRoot && lk == "get") {
 				out[k] = v
 				keptOps++
 			}
@@ -245,12 +277,18 @@ func filterPathItem(path string, item map[string]any, includeUsersList bool) (ma
 }
 
 func isMailPath(path string) bool {
-	if hasPathPrefix(path, "/me/mailFolders") || hasPathPrefix(path, "/me/messages") {
+	if hasPathPrefix(path, "/me/mailFolders") || hasPathPrefix(path, "/me/messages") || path == "/me/sendMail" {
 		return true
 	}
 
 	parts := splitPath(path)
-	return len(parts) >= 3 && parts[0] == "users" && isTemplate(parts[1]) && (parts[2] == "mailFolders" || parts[2] == "messages")
+	if len(parts) >= 3 && parts[0] == "users" && isTemplate(parts[1]) {
+		switch parts[2] {
+		case "mailFolders", "messages", "sendMail":
+			return true
+		}
+	}
+	return false
 }
 
 func isUsersListPath(path string) bool {
@@ -524,6 +562,71 @@ func isRetainedRef(ref string, retained map[string]map[string]bool) bool {
 		return true
 	}
 	return retained[section][name]
+}
+
+// simplifyAnyOfNodes collapses anyOf constructs of the form
+// anyOf: [{ $ref: X }, { type: object ... }] to just { $ref: X }.
+// Graph uses the free-form-object alternative for forward compatibility, but
+// code generators turn such fields into union wrapper types that are painful to
+// use from Go.
+func simplifyAnyOfNodes(v any) int {
+	switch x := v.(type) {
+	case map[string]any:
+		var simplified int
+		for _, vv := range x {
+			simplified += simplifyAnyOfNodes(vv)
+		}
+		anyOf, ok := x["anyOf"].([]any)
+		if !ok {
+			return simplified
+		}
+		var refs []map[string]any
+		for _, branch := range anyOf {
+			m := asMap(branch)
+			if m == nil {
+				return simplified
+			}
+			if _, isRef := m["$ref"]; isRef {
+				refs = append(refs, m)
+				continue
+			}
+			if isFreeFormObject(m) {
+				continue
+			}
+			return simplified
+		}
+		if len(refs) != 1 {
+			return simplified
+		}
+		delete(x, "anyOf")
+		for k, vv := range refs[0] {
+			if _, exists := x[k]; !exists {
+				x[k] = vv
+			}
+		}
+		return simplified + 1
+	case []any:
+		var simplified int
+		for _, vv := range x {
+			simplified += simplifyAnyOfNodes(vv)
+		}
+		return simplified
+	default:
+		return 0
+	}
+}
+
+func isFreeFormObject(m map[string]any) bool {
+	for _, key := range []string{"$ref", "properties", "required", "enum", "allOf", "anyOf", "oneOf", "items"} {
+		if _, ok := m[key]; ok {
+			return false
+		}
+	}
+	t, hasType := m["type"]
+	if !hasType {
+		return len(m) == 0 || (len(m) == 1 && m["nullable"] != nil)
+	}
+	return t == "object"
 }
 
 // stripDiscriminators removes every discriminator object and returns how many

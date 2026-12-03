@@ -2,8 +2,5 @@ package graph
 
 // https://aka.ms/get/kiota/latest/linux-x64.zip
 
-// Does not help, the generated code won't be smaller...
-//
-// go : generate curl -L https://aka.ms/graph/v1.0/openapi.yaml -o openapi.yaml
-//go:generate env LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/nix/store/4fwry0vmvgii801mvcs5hqafi027xzyb-icu4c-77.1/lib go tool openapi-generator-cli kiota generate --openapi openapi.yaml --language Go -o msgraph -b --clean-output -n github.com/tgulacsi/imapclient/graph/msgraph -i /users/*/messages/** -i /me/mailFolders/** -i /users/*/mailFolders/** -i /me/messages/** -i /users/*/messages/**
-// go : generate go tool openapi-generator-cli kiota generate --openapi https://aka.ms/graph/v1.0/openapi.yaml --language Go -o msgraph -b --clean-output -n github.com/tgulacsi/imapclient/graph/msgraph -i /me -i /users -i /users/*/messages/* -i /me/mailFolders/* -i /users/*/mailFolders/*  -i /me/messages -i /users/*/messages
+//go:generate sh -c "[ -s graph-mail.openapi.yaml ] || { [ -s openapi.yaml ] || curl -L https://aka.ms/graph/v1.0/openapi.yaml -o openapi.yaml; go run ./graph-oas-reducer -include-users-list -in openapi.yaml -out graph-mail.openapi.yaml; }"
+//go:generate nix-shell -p icu.dev --run "go tool openapi-generator-cli kiota generate --openapi graph-mail.openapi.yaml --language Go -o msgraph -b --clean-output -n github.com/tgulacsi/imapclient/graph/msgraph -i /users/*/messages/** -i /me/mailFolders/** -i /users/*/mailFolders/** -i /me/messages/** -i /users/*/messages/**"

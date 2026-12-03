@@ -35,6 +35,7 @@ go run . -in ../openapi.yaml -out graph-mail.openapi.yaml -quiet
 | `-url` | `https://aka.ms/graph/v1.0/openapi.yaml` | Source URL when `-in` is empty. |
 | `-include-users-list` | `false` | Keep `GET /users` and `GET /users/{user-id}`. |
 | `-follow-discriminator-mappings` | `false` | Keep every schema referenced from a discriminator mapping (full polymorphic closure; see below). |
+| `-drop-discriminators` | `false` | Remove all `discriminator` objects (needed by some code generators; see below). Cannot be combined with `-follow-discriminator-mappings`. |
 | `-quiet` | `false` | Suppress the summary and warnings on stderr. |
 
 ## Discriminator mappings
@@ -52,6 +53,54 @@ Pass `-follow-discriminator-mappings` to keep the whole polymorphic closure
 instead. Be aware that Graph's `microsoft.graph.entity` schema has a
 discriminator mapping with 1140 entries covering the entire model, so this
 grows the output to ~5.8 MB and ~3480 components.
+
+## Generating Go code
+
+Two generators were tested against the trimmed file.
+
+### Kiota (recommended for Graph)
+
+Kiota understands Graph's `allOf` hierarchies and does not need any changes to
+the spec. The repository already uses the Kiota Go runtime. On Linux, Kiota
+needs libicu; `graph/gen.go` wraps the call in `nix-shell -p icu.dev`:
+
+```sh
+LD_LIBRARY_PATH=/nix/store/...-icu4c-77.1/lib \
+  go tool openapi-generator-cli kiota generate \
+    --openapi graph/graph-mail.openapi.yaml \
+    --language Go -o msgraph -b --clean-output \
+    -n github.com/tgulacsi/imapclient/graph/msgraph
+```
+
+Tested result: 880 Go files, 2.7-8.7 MB depending on whether
+`-include-users-list` was used; compiles against
+`github.com/microsoft/kiota-bundle-go v1.5.0`.
+
+### oapi-codegen
+
+`oapi-codegen` cannot merge two schemas that both declare a discriminator, and
+Graph declares one on nearly every base type (`entity`, `outlookItem`,
+`message`, ...). Generate a codegen-friendly variant first:
+
+```sh
+go run . -in ../openapi.yaml -out graph-mail.oapi.yaml -drop-discriminators
+
+go tool oapi-codegen -generate types,client \
+  -o graph.gen.go -package graph graph-mail.oapi.yaml
+```
+
+Tested with `oapi-codegen` v2.9.0 and `-include-users-list`: 367 client
+methods, 6.3 MB, compiles. The generated code uses `runtime.JSONMarshal`, so it
+needs `github.com/oapi-codegen/runtime` v1.9.1 or newer. Polymorphic
+`@odata.type` handling is lost: `discriminator` is removed and `allOf` is
+flattened.
+
+### Other generators
+
+- `ogen` rejects these schemas (`merge discriminator`, `complex anyOf`,
+  `text/plain` responses) and can only skip the affected operations.
+- OpenAPI Generator's `go` generator ran out of Java heap while embedding the
+  spec and is not recommended for this file.
 
 ## Testing
 

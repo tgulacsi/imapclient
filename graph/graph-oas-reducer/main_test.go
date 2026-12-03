@@ -182,7 +182,7 @@ func reduceDoc(t *testing.T, spec string, includeUsersList, followMappings bool)
 		t.Fatal("fixture is not a mapping")
 	}
 
-	out, _, warnings, err := reduce(doc, includeUsersList, followMappings)
+	out, _, warnings, err := reduce(doc, includeUsersList, followMappings, !followMappings)
 	if err != nil {
 		t.Fatalf("reduce: %v", err)
 	}
@@ -359,6 +359,19 @@ func TestReduceComponentsAndMetadata(t *testing.T) {
 	}
 }
 
+func TestStripDiscriminators(t *testing.T) {
+	out := mustReduce(t, testSpec, false)
+
+	if n := stripDiscriminators(out); n != 1 {
+		t.Errorf("stripDiscriminators removed %d objects, want 1", n)
+	}
+	schemas := asMap(asMap(out["components"])["schemas"])
+	if _, ok := asMap(schemas["attachment"])["discriminator"]; ok {
+		t.Error("attachment discriminator was not removed")
+	}
+	wantRefsResolve(t, out)
+}
+
 func TestReduceNoMatchingPaths(t *testing.T) {
 	spec := `
 openapi: 3.0.4
@@ -374,7 +387,7 @@ paths:
 		t.Fatal(err)
 	}
 	doc := normalize(raw).(map[string]any)
-	if _, _, _, err := reduce(doc, false, false); err == nil {
+	if _, _, _, err := reduce(doc, false, false, true); err == nil {
 		t.Fatal("reduce succeeded, want no-match error")
 	}
 }

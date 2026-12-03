@@ -41,6 +41,7 @@ type reducer struct {
 	keep           map[string]map[string]bool
 	usedSecurity   map[string]bool
 	followMappings bool
+	pruneMappings  bool
 	warnings       []string
 }
 
@@ -50,6 +51,7 @@ func main() {
 	var srcURL string
 	var includeUsersList bool
 	var followMappings bool
+	var dropDiscriminators bool
 	var quiet bool
 
 	flag.StringVar(&inPath, "in", "", "input OpenAPI YAML file; when empty, -url is downloaded")
@@ -57,8 +59,13 @@ func main() {
 	flag.StringVar(&srcURL, "url", defaultURL, "source OpenAPI YAML URL used when -in is empty")
 	flag.BoolVar(&includeUsersList, "include-users-list", false, "also keep GET /users and GET /users/{user-id} for mailbox candidate iteration")
 	flag.BoolVar(&followMappings, "follow-discriminator-mappings", false, "keep every schema referenced by a discriminator mapping; much larger output, but complete polymorphic closures")
+	flag.BoolVar(&dropDiscriminators, "drop-discriminators", false, "remove all discriminator objects; needed by generators that cannot merge allOf chains with discriminators (e.g. oapi-codegen)")
 	flag.BoolVar(&quiet, "quiet", false, "suppress summary on stderr")
 	flag.Parse()
+
+	if followMappings && dropDiscriminators {
+		fatal(errors.New("-follow-discriminator-mappings and -drop-discriminators are mutually exclusive"))
+	}
 
 	b, err := readInput(inPath, srcURL)
 	if err != nil {
@@ -75,9 +82,14 @@ func main() {
 		fatal(errors.New("expected top-level YAML mapping"))
 	}
 
-	out, s, warnings, err := reduce(doc, includeUsersList, followMappings)
+	out, s, warnings, err := reduce(doc, includeUsersList, followMappings, !followMappings && !dropDiscriminators)
 	if err != nil {
 		fatal(err)
+	}
+
+	droppedDiscriminators := 0
+	if dropDiscriminators {
+		droppedDiscriminators = stripDiscriminators(out)
 	}
 
 	outBytes, err := yaml.Marshal(out)
@@ -92,6 +104,9 @@ func main() {
 	if !quiet {
 		fmt.Fprintf(os.Stderr, "wrote %s\n", outPath)
 		fmt.Fprintf(os.Stderr, "paths: %d -> %d; operations kept: %d; components: %d -> %d\n", s.pathsIn, s.pathsOut, s.opsOut, s.componentsIn, s.componentsOut)
+		if droppedDiscriminators > 0 {
+			fmt.Fprintf(os.Stderr, "dropped %d discriminator objects\n", droppedDiscriminators)
+		}
 		for _, w := range warnings {
 			fmt.Fprintf(os.Stderr, "warning: %s\n", w)
 		}
@@ -116,7 +131,7 @@ func readInput(inPath, srcURL string) ([]byte, error) {
 	return io.ReadAll(resp.Body)
 }
 
-func reduce(doc map[string]any, includeUsersList, followMappings bool) (map[string]any, stats, []string, error) {
+func reduce(doc map[string]any, includeUsersList, followMappings, pruneMappings bool) (map[string]any, stats, []string, error) {
 	paths := asMap(doc["paths"])
 	if paths == nil {
 		return nil, stats{}, nil, errors.New("input has no paths object")
@@ -133,6 +148,7 @@ func reduce(doc map[string]any, includeUsersList, followMappings bool) (map[stri
 		keep:           map[string]map[string]bool{},
 		usedSecurity:   map[string]bool{},
 		followMappings: followMappings,
+		pruneMappings:  pruneMappings,
 	}
 
 	outPaths := map[string]any{}
@@ -395,7 +411,7 @@ func (r *reducer) buildComponents() map[string]any {
 			if !ok {
 				continue
 			}
-			if !r.followMappings {
+			if r.pruneMappings {
 				var pruned int
 				item, pruned = pruneDiscriminatorMappings(item, retained)
 				prunedMappings += pruned
@@ -508,6 +524,33 @@ func isRetainedRef(ref string, retained map[string]map[string]bool) bool {
 		return true
 	}
 	return retained[section][name]
+}
+
+// stripDiscriminators removes every discriminator object and returns how many
+// were dropped. Graph declares a discriminator on virtually every base type in
+// an allOf chain, which generators such as oapi-codegen cannot merge.
+func stripDiscriminators(v any) int {
+	switch x := v.(type) {
+	case map[string]any:
+		var dropped int
+		for k, vv := range x {
+			if k == "discriminator" {
+				delete(x, k)
+				dropped++
+				continue
+			}
+			dropped += stripDiscriminators(vv)
+		}
+		return dropped
+	case []any:
+		var dropped int
+		for _, vv := range x {
+			dropped += stripDiscriminators(vv)
+		}
+		return dropped
+	default:
+		return 0
+	}
 }
 
 func collectTags(v any, used map[string]bool) {

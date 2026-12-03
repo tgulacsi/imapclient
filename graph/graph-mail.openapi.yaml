@@ -634,9 +634,7 @@ components:
         microsoft.graph.attachment:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     contentType:
@@ -669,9 +667,7 @@ components:
         microsoft.graph.attachmentBase:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     contentType:
@@ -880,11 +876,7 @@ components:
         microsoft.graph.attendeeBase:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.recipient'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.attendee': '#/components/schemas/microsoft.graph.attendee'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.attendeeBase'
                         type: string
@@ -1123,20 +1115,7 @@ components:
         microsoft.graph.authenticationMethod:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.emailAuthenticationMethod': '#/components/schemas/microsoft.graph.emailAuthenticationMethod'
-                        '#microsoft.graph.externalAuthenticationMethod': '#/components/schemas/microsoft.graph.externalAuthenticationMethod'
-                        '#microsoft.graph.fido2AuthenticationMethod': '#/components/schemas/microsoft.graph.fido2AuthenticationMethod'
-                        '#microsoft.graph.microsoftAuthenticatorAuthenticationMethod': '#/components/schemas/microsoft.graph.microsoftAuthenticatorAuthenticationMethod'
-                        '#microsoft.graph.passwordAuthenticationMethod': '#/components/schemas/microsoft.graph.passwordAuthenticationMethod'
-                        '#microsoft.graph.phoneAuthenticationMethod': '#/components/schemas/microsoft.graph.phoneAuthenticationMethod'
-                        '#microsoft.graph.platformCredentialAuthenticationMethod': '#/components/schemas/microsoft.graph.platformCredentialAuthenticationMethod'
-                        '#microsoft.graph.softwareOathAuthenticationMethod': '#/components/schemas/microsoft.graph.softwareOathAuthenticationMethod'
-                        '#microsoft.graph.temporaryAccessPassAuthenticationMethod': '#/components/schemas/microsoft.graph.temporaryAccessPassAuthenticationMethod'
-                        '#microsoft.graph.windowsHelloForBusinessAuthenticationMethod': '#/components/schemas/microsoft.graph.windowsHelloForBusinessAuthenticationMethod'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     createdDateTime:
@@ -1249,16 +1228,7 @@ components:
         microsoft.graph.baseItem:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.baseSitePage': '#/components/schemas/microsoft.graph.baseSitePage'
-                        '#microsoft.graph.drive': '#/components/schemas/microsoft.graph.drive'
-                        '#microsoft.graph.driveItem': '#/components/schemas/microsoft.graph.driveItem'
-                        '#microsoft.graph.list': '#/components/schemas/microsoft.graph.list'
-                        '#microsoft.graph.listItem': '#/components/schemas/microsoft.graph.listItem'
-                        '#microsoft.graph.site': '#/components/schemas/microsoft.graph.site'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     createdBy:
@@ -1326,13 +1296,7 @@ components:
         microsoft.graph.baseItemVersion:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.documentSetVersion': '#/components/schemas/microsoft.graph.documentSetVersion'
-                        '#microsoft.graph.driveItemVersion': '#/components/schemas/microsoft.graph.driveItemVersion'
-                        '#microsoft.graph.listItemVersion': '#/components/schemas/microsoft.graph.listItemVersion'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     lastModifiedBy:
@@ -1360,9 +1324,7 @@ components:
         microsoft.graph.baseSitePage:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.baseItem'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.baseSitePage'
                         type: string
@@ -1845,23 +1807,7 @@ components:
         microsoft.graph.changeTrackedEntity:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.dayNote': '#/components/schemas/microsoft.graph.dayNote'
-                        '#microsoft.graph.offerShiftRequest': '#/components/schemas/microsoft.graph.offerShiftRequest'
-                        '#microsoft.graph.openShift': '#/components/schemas/microsoft.graph.openShift'
-                        '#microsoft.graph.openShiftChangeRequest': '#/components/schemas/microsoft.graph.openShiftChangeRequest'
-                        '#microsoft.graph.scheduleChangeRequest': '#/components/schemas/microsoft.graph.scheduleChangeRequest'
-                        '#microsoft.graph.schedulingGroup': '#/components/schemas/microsoft.graph.schedulingGroup'
-                        '#microsoft.graph.shift': '#/components/schemas/microsoft.graph.shift'
-                        '#microsoft.graph.shiftPreferences': '#/components/schemas/microsoft.graph.shiftPreferences'
-                        '#microsoft.graph.swapShiftsChangeRequest': '#/components/schemas/microsoft.graph.swapShiftsChangeRequest'
-                        '#microsoft.graph.timeCard': '#/components/schemas/microsoft.graph.timeCard'
-                        '#microsoft.graph.timeOff': '#/components/schemas/microsoft.graph.timeOff'
-                        '#microsoft.graph.timeOffReason': '#/components/schemas/microsoft.graph.timeOffReason'
-                        '#microsoft.graph.timeOffRequest': '#/components/schemas/microsoft.graph.timeOffRequest'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     createdBy:
@@ -2212,11 +2158,7 @@ components:
         microsoft.graph.chatMessage:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.targetedChatMessage': '#/components/schemas/microsoft.graph.targetedChatMessage'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     attachments:
@@ -3484,8 +3426,6 @@ components:
             title: contentApprovalStatusColumn
             type: object
         microsoft.graph.contentBase:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -3675,9 +3615,7 @@ components:
         microsoft.graph.conversationMember:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     displayName:
@@ -3779,11 +3717,7 @@ components:
         microsoft.graph.dataSecurityAndGovernance:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.userDataSecurityAndGovernance': '#/components/schemas/microsoft.graph.userDataSecurityAndGovernance'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     sensitivityLabels:
@@ -4080,8 +4014,6 @@ components:
             x-ms-discriminator-value: '#microsoft.graph.device'
         microsoft.graph.deviceActionResult:
             description: Device action result
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -4671,8 +4603,6 @@ components:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
                 - description: Event representing an general failure.
-                  discriminator:
-                    propertyName: '@odata.type'
                   properties:
                     '@odata.type':
                         type: string
@@ -4755,15 +4685,7 @@ components:
         microsoft.graph.directoryObject:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.appRoleAssignment': '#/components/schemas/microsoft.graph.appRoleAssignment'
-                        '#microsoft.graph.device': '#/components/schemas/microsoft.graph.device'
-                        '#microsoft.graph.group': '#/components/schemas/microsoft.graph.group'
-                        '#microsoft.graph.resourceSpecificPermissionGrant': '#/components/schemas/microsoft.graph.resourceSpecificPermissionGrant'
-                        '#microsoft.graph.user': '#/components/schemas/microsoft.graph.user'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     deletedDateTime:
@@ -5340,253 +5262,6 @@ components:
                   type: object
             x-ms-discriminator-value: '#microsoft.graph.engagementRoleMember'
         microsoft.graph.entity:
-            discriminator:
-                mapping:
-                    '#microsoft.graph.activitiesContainer': '#/components/schemas/microsoft.graph.activitiesContainer'
-                    '#microsoft.graph.activityHistoryItem': '#/components/schemas/microsoft.graph.activityHistoryItem'
-                    '#microsoft.graph.adhocCall': '#/components/schemas/microsoft.graph.adhocCall'
-                    '#microsoft.graph.agreementAcceptance': '#/components/schemas/microsoft.graph.agreementAcceptance'
-                    '#microsoft.graph.appRoleAssignment': '#/components/schemas/microsoft.graph.appRoleAssignment'
-                    '#microsoft.graph.associatedTeamInfo': '#/components/schemas/microsoft.graph.associatedTeamInfo'
-                    '#microsoft.graph.attachment': '#/components/schemas/microsoft.graph.attachment'
-                    '#microsoft.graph.attachmentBase': '#/components/schemas/microsoft.graph.attachmentBase'
-                    '#microsoft.graph.attachmentSession': '#/components/schemas/microsoft.graph.attachmentSession'
-                    '#microsoft.graph.attendanceRecord': '#/components/schemas/microsoft.graph.attendanceRecord'
-                    '#microsoft.graph.authentication': '#/components/schemas/microsoft.graph.authentication'
-                    '#microsoft.graph.authenticationMethod': '#/components/schemas/microsoft.graph.authenticationMethod'
-                    '#microsoft.graph.baseItem': '#/components/schemas/microsoft.graph.baseItem'
-                    '#microsoft.graph.baseItemVersion': '#/components/schemas/microsoft.graph.baseItemVersion'
-                    '#microsoft.graph.baseSitePage': '#/components/schemas/microsoft.graph.baseSitePage'
-                    '#microsoft.graph.calendar': '#/components/schemas/microsoft.graph.calendar'
-                    '#microsoft.graph.calendarGroup': '#/components/schemas/microsoft.graph.calendarGroup'
-                    '#microsoft.graph.calendarPermission': '#/components/schemas/microsoft.graph.calendarPermission'
-                    '#microsoft.graph.callRecording': '#/components/schemas/microsoft.graph.callRecording'
-                    '#microsoft.graph.callTranscript': '#/components/schemas/microsoft.graph.callTranscript'
-                    '#microsoft.graph.changeTrackedEntity': '#/components/schemas/microsoft.graph.changeTrackedEntity'
-                    '#microsoft.graph.channel': '#/components/schemas/microsoft.graph.channel'
-                    '#microsoft.graph.chat': '#/components/schemas/microsoft.graph.chat'
-                    '#microsoft.graph.chatMessage': '#/components/schemas/microsoft.graph.chatMessage'
-                    '#microsoft.graph.chatMessageHostedContent': '#/components/schemas/microsoft.graph.chatMessageHostedContent'
-                    '#microsoft.graph.chatMessageInfo': '#/components/schemas/microsoft.graph.chatMessageInfo'
-                    '#microsoft.graph.checklistItem': '#/components/schemas/microsoft.graph.checklistItem'
-                    '#microsoft.graph.cloudClipboardItem': '#/components/schemas/microsoft.graph.cloudClipboardItem'
-                    '#microsoft.graph.cloudClipboardRoot': '#/components/schemas/microsoft.graph.cloudClipboardRoot'
-                    '#microsoft.graph.cloudPC': '#/components/schemas/microsoft.graph.cloudPC'
-                    '#microsoft.graph.columnDefinition': '#/components/schemas/microsoft.graph.columnDefinition'
-                    '#microsoft.graph.columnLink': '#/components/schemas/microsoft.graph.columnLink'
-                    '#microsoft.graph.contact': '#/components/schemas/microsoft.graph.contact'
-                    '#microsoft.graph.contactFolder': '#/components/schemas/microsoft.graph.contactFolder'
-                    '#microsoft.graph.contentActivity': '#/components/schemas/microsoft.graph.contentActivity'
-                    '#microsoft.graph.contentType': '#/components/schemas/microsoft.graph.contentType'
-                    '#microsoft.graph.conversation': '#/components/schemas/microsoft.graph.conversation'
-                    '#microsoft.graph.conversationMember': '#/components/schemas/microsoft.graph.conversationMember'
-                    '#microsoft.graph.conversationThread': '#/components/schemas/microsoft.graph.conversationThread'
-                    '#microsoft.graph.dataSecurityAndGovernance': '#/components/schemas/microsoft.graph.dataSecurityAndGovernance'
-                    '#microsoft.graph.dayNote': '#/components/schemas/microsoft.graph.dayNote'
-                    '#microsoft.graph.device': '#/components/schemas/microsoft.graph.device'
-                    '#microsoft.graph.deviceCategory': '#/components/schemas/microsoft.graph.deviceCategory'
-                    '#microsoft.graph.deviceCompliancePolicyState': '#/components/schemas/microsoft.graph.deviceCompliancePolicyState'
-                    '#microsoft.graph.deviceConfigurationState': '#/components/schemas/microsoft.graph.deviceConfigurationState'
-                    '#microsoft.graph.deviceLogCollectionResponse': '#/components/schemas/microsoft.graph.deviceLogCollectionResponse'
-                    '#microsoft.graph.deviceManagementTroubleshootingEvent': '#/components/schemas/microsoft.graph.deviceManagementTroubleshootingEvent'
-                    '#microsoft.graph.directoryObject': '#/components/schemas/microsoft.graph.directoryObject'
-                    '#microsoft.graph.documentSetVersion': '#/components/schemas/microsoft.graph.documentSetVersion'
-                    '#microsoft.graph.drive': '#/components/schemas/microsoft.graph.drive'
-                    '#microsoft.graph.driveItem': '#/components/schemas/microsoft.graph.driveItem'
-                    '#microsoft.graph.driveItemVersion': '#/components/schemas/microsoft.graph.driveItemVersion'
-                    '#microsoft.graph.emailAuthenticationMethod': '#/components/schemas/microsoft.graph.emailAuthenticationMethod'
-                    '#microsoft.graph.employeeExperienceUser': '#/components/schemas/microsoft.graph.employeeExperienceUser'
-                    '#microsoft.graph.engagementRole': '#/components/schemas/microsoft.graph.engagementRole'
-                    '#microsoft.graph.engagementRoleMember': '#/components/schemas/microsoft.graph.engagementRoleMember'
-                    '#microsoft.graph.event': '#/components/schemas/microsoft.graph.event'
-                    '#microsoft.graph.exchangeSettings': '#/components/schemas/microsoft.graph.exchangeSettings'
-                    '#microsoft.graph.extension': '#/components/schemas/microsoft.graph.extension'
-                    '#microsoft.graph.externalAuthenticationMethod': '#/components/schemas/microsoft.graph.externalAuthenticationMethod'
-                    '#microsoft.graph.fido2AuthenticationMethod': '#/components/schemas/microsoft.graph.fido2AuthenticationMethod'
-                    '#microsoft.graph.fieldValueSet': '#/components/schemas/microsoft.graph.fieldValueSet'
-                    '#microsoft.graph.group': '#/components/schemas/microsoft.graph.group'
-                    '#microsoft.graph.groupLifecyclePolicy': '#/components/schemas/microsoft.graph.groupLifecyclePolicy'
-                    '#microsoft.graph.groupSetting': '#/components/schemas/microsoft.graph.groupSetting'
-                    '#microsoft.graph.inferenceClassification': '#/components/schemas/microsoft.graph.inferenceClassification'
-                    '#microsoft.graph.inferenceClassificationOverride': '#/components/schemas/microsoft.graph.inferenceClassificationOverride'
-                    '#microsoft.graph.itemActivity': '#/components/schemas/microsoft.graph.itemActivity'
-                    '#microsoft.graph.itemActivityStat': '#/components/schemas/microsoft.graph.itemActivityStat'
-                    '#microsoft.graph.itemAnalytics': '#/components/schemas/microsoft.graph.itemAnalytics'
-                    '#microsoft.graph.itemInsights': '#/components/schemas/microsoft.graph.itemInsights'
-                    '#microsoft.graph.itemRetentionLabel': '#/components/schemas/microsoft.graph.itemRetentionLabel'
-                    '#microsoft.graph.learningCourseActivity': '#/components/schemas/microsoft.graph.learningCourseActivity'
-                    '#microsoft.graph.licenseDetails': '#/components/schemas/microsoft.graph.licenseDetails'
-                    '#microsoft.graph.linkedResource': '#/components/schemas/microsoft.graph.linkedResource'
-                    '#microsoft.graph.list': '#/components/schemas/microsoft.graph.list'
-                    '#microsoft.graph.listItem': '#/components/schemas/microsoft.graph.listItem'
-                    '#microsoft.graph.listItemVersion': '#/components/schemas/microsoft.graph.listItemVersion'
-                    '#microsoft.graph.longRunningOperation': '#/components/schemas/microsoft.graph.longRunningOperation'
-                    '#microsoft.graph.mailFolder': '#/components/schemas/microsoft.graph.mailFolder'
-                    '#microsoft.graph.managedAppOperation': '#/components/schemas/microsoft.graph.managedAppOperation'
-                    '#microsoft.graph.managedAppPolicy': '#/components/schemas/microsoft.graph.managedAppPolicy'
-                    '#microsoft.graph.managedAppRegistration': '#/components/schemas/microsoft.graph.managedAppRegistration'
-                    '#microsoft.graph.managedDevice': '#/components/schemas/microsoft.graph.managedDevice'
-                    '#microsoft.graph.meetingAttendanceReport': '#/components/schemas/microsoft.graph.meetingAttendanceReport'
-                    '#microsoft.graph.message': '#/components/schemas/microsoft.graph.message'
-                    '#microsoft.graph.messageRule': '#/components/schemas/microsoft.graph.messageRule'
-                    '#microsoft.graph.microsoftAuthenticatorAuthenticationMethod': '#/components/schemas/microsoft.graph.microsoftAuthenticatorAuthenticationMethod'
-                    '#microsoft.graph.multiValueLegacyExtendedProperty': '#/components/schemas/microsoft.graph.multiValueLegacyExtendedProperty'
-                    '#microsoft.graph.notebook': '#/components/schemas/microsoft.graph.notebook'
-                    '#microsoft.graph.oAuth2PermissionGrant': '#/components/schemas/microsoft.graph.oAuth2PermissionGrant'
-                    '#microsoft.graph.offerShiftRequest': '#/components/schemas/microsoft.graph.offerShiftRequest'
-                    '#microsoft.graph.officeGraphInsights': '#/components/schemas/microsoft.graph.officeGraphInsights'
-                    '#microsoft.graph.onPremisesSyncBehavior': '#/components/schemas/microsoft.graph.onPremisesSyncBehavior'
-                    '#microsoft.graph.onenote': '#/components/schemas/microsoft.graph.onenote'
-                    '#microsoft.graph.onenoteEntityBaseModel': '#/components/schemas/microsoft.graph.onenoteEntityBaseModel'
-                    '#microsoft.graph.onenoteEntityHierarchyModel': '#/components/schemas/microsoft.graph.onenoteEntityHierarchyModel'
-                    '#microsoft.graph.onenoteEntitySchemaObjectModel': '#/components/schemas/microsoft.graph.onenoteEntitySchemaObjectModel'
-                    '#microsoft.graph.onenoteOperation': '#/components/schemas/microsoft.graph.onenoteOperation'
-                    '#microsoft.graph.onenotePage': '#/components/schemas/microsoft.graph.onenotePage'
-                    '#microsoft.graph.onenoteResource': '#/components/schemas/microsoft.graph.onenoteResource'
-                    '#microsoft.graph.onenoteSection': '#/components/schemas/microsoft.graph.onenoteSection'
-                    '#microsoft.graph.onlineMeeting': '#/components/schemas/microsoft.graph.onlineMeeting'
-                    '#microsoft.graph.onlineMeetingBase': '#/components/schemas/microsoft.graph.onlineMeetingBase'
-                    '#microsoft.graph.openShift': '#/components/schemas/microsoft.graph.openShift'
-                    '#microsoft.graph.openShiftChangeRequest': '#/components/schemas/microsoft.graph.openShiftChangeRequest'
-                    '#microsoft.graph.operation': '#/components/schemas/microsoft.graph.operation'
-                    '#microsoft.graph.outlookCategory': '#/components/schemas/microsoft.graph.outlookCategory'
-                    '#microsoft.graph.outlookItem': '#/components/schemas/microsoft.graph.outlookItem'
-                    '#microsoft.graph.outlookUser': '#/components/schemas/microsoft.graph.outlookUser'
-                    '#microsoft.graph.passwordAuthenticationMethod': '#/components/schemas/microsoft.graph.passwordAuthenticationMethod'
-                    '#microsoft.graph.permission': '#/components/schemas/microsoft.graph.permission'
-                    '#microsoft.graph.person': '#/components/schemas/microsoft.graph.person'
-                    '#microsoft.graph.phoneAuthenticationMethod': '#/components/schemas/microsoft.graph.phoneAuthenticationMethod'
-                    '#microsoft.graph.pinnedChatMessageInfo': '#/components/schemas/microsoft.graph.pinnedChatMessageInfo'
-                    '#microsoft.graph.plannerAssignedToTaskBoardTaskFormat': '#/components/schemas/microsoft.graph.plannerAssignedToTaskBoardTaskFormat'
-                    '#microsoft.graph.plannerBucket': '#/components/schemas/microsoft.graph.plannerBucket'
-                    '#microsoft.graph.plannerBucketTaskBoardTaskFormat': '#/components/schemas/microsoft.graph.plannerBucketTaskBoardTaskFormat'
-                    '#microsoft.graph.plannerGroup': '#/components/schemas/microsoft.graph.plannerGroup'
-                    '#microsoft.graph.plannerPlan': '#/components/schemas/microsoft.graph.plannerPlan'
-                    '#microsoft.graph.plannerPlanDetails': '#/components/schemas/microsoft.graph.plannerPlanDetails'
-                    '#microsoft.graph.plannerProgressTaskBoardTaskFormat': '#/components/schemas/microsoft.graph.plannerProgressTaskBoardTaskFormat'
-                    '#microsoft.graph.plannerTask': '#/components/schemas/microsoft.graph.plannerTask'
-                    '#microsoft.graph.plannerTaskDetails': '#/components/schemas/microsoft.graph.plannerTaskDetails'
-                    '#microsoft.graph.plannerUser': '#/components/schemas/microsoft.graph.plannerUser'
-                    '#microsoft.graph.platformCredentialAuthenticationMethod': '#/components/schemas/microsoft.graph.platformCredentialAuthenticationMethod'
-                    '#microsoft.graph.post': '#/components/schemas/microsoft.graph.post'
-                    '#microsoft.graph.presence': '#/components/schemas/microsoft.graph.presence'
-                    '#microsoft.graph.printConnector': '#/components/schemas/microsoft.graph.printConnector'
-                    '#microsoft.graph.printDocument': '#/components/schemas/microsoft.graph.printDocument'
-                    '#microsoft.graph.printJob': '#/components/schemas/microsoft.graph.printJob'
-                    '#microsoft.graph.printTask': '#/components/schemas/microsoft.graph.printTask'
-                    '#microsoft.graph.printTaskDefinition': '#/components/schemas/microsoft.graph.printTaskDefinition'
-                    '#microsoft.graph.printTaskTrigger': '#/components/schemas/microsoft.graph.printTaskTrigger'
-                    '#microsoft.graph.printer': '#/components/schemas/microsoft.graph.printer'
-                    '#microsoft.graph.printerBase': '#/components/schemas/microsoft.graph.printerBase'
-                    '#microsoft.graph.printerShare': '#/components/schemas/microsoft.graph.printerShare'
-                    '#microsoft.graph.profilePhoto': '#/components/schemas/microsoft.graph.profilePhoto'
-                    '#microsoft.graph.resourceSpecificPermissionGrant': '#/components/schemas/microsoft.graph.resourceSpecificPermissionGrant'
-                    '#microsoft.graph.richLongRunningOperation': '#/components/schemas/microsoft.graph.richLongRunningOperation'
-                    '#microsoft.graph.schedule': '#/components/schemas/microsoft.graph.schedule'
-                    '#microsoft.graph.scheduleChangeRequest': '#/components/schemas/microsoft.graph.scheduleChangeRequest'
-                    '#microsoft.graph.schedulingGroup': '#/components/schemas/microsoft.graph.schedulingGroup'
-                    '#microsoft.graph.scopedRoleMembership': '#/components/schemas/microsoft.graph.scopedRoleMembership'
-                    '#microsoft.graph.sectionGroup': '#/components/schemas/microsoft.graph.sectionGroup'
-                    '#microsoft.graph.sensitivityLabel': '#/components/schemas/microsoft.graph.sensitivityLabel'
-                    '#microsoft.graph.serviceStorageQuotaBreakdown': '#/components/schemas/microsoft.graph.serviceStorageQuotaBreakdown'
-                    '#microsoft.graph.sharedInsight': '#/components/schemas/microsoft.graph.sharedInsight'
-                    '#microsoft.graph.sharedWithChannelTeamInfo': '#/components/schemas/microsoft.graph.sharedWithChannelTeamInfo'
-                    '#microsoft.graph.shift': '#/components/schemas/microsoft.graph.shift'
-                    '#microsoft.graph.shiftPreferences': '#/components/schemas/microsoft.graph.shiftPreferences'
-                    '#microsoft.graph.singleValueLegacyExtendedProperty': '#/components/schemas/microsoft.graph.singleValueLegacyExtendedProperty'
-                    '#microsoft.graph.site': '#/components/schemas/microsoft.graph.site'
-                    '#microsoft.graph.softwareOathAuthenticationMethod': '#/components/schemas/microsoft.graph.softwareOathAuthenticationMethod'
-                    '#microsoft.graph.storageQuotaBreakdown': '#/components/schemas/microsoft.graph.storageQuotaBreakdown'
-                    '#microsoft.graph.subscription': '#/components/schemas/microsoft.graph.subscription'
-                    '#microsoft.graph.swapShiftsChangeRequest': '#/components/schemas/microsoft.graph.swapShiftsChangeRequest'
-                    '#microsoft.graph.targetedChatMessage': '#/components/schemas/microsoft.graph.targetedChatMessage'
-                    '#microsoft.graph.team': '#/components/schemas/microsoft.graph.team'
-                    '#microsoft.graph.teamInfo': '#/components/schemas/microsoft.graph.teamInfo'
-                    '#microsoft.graph.teamsApp': '#/components/schemas/microsoft.graph.teamsApp'
-                    '#microsoft.graph.teamsAppDefinition': '#/components/schemas/microsoft.graph.teamsAppDefinition'
-                    '#microsoft.graph.teamsAppInstallation': '#/components/schemas/microsoft.graph.teamsAppInstallation'
-                    '#microsoft.graph.teamsAsyncOperation': '#/components/schemas/microsoft.graph.teamsAsyncOperation'
-                    '#microsoft.graph.teamsTab': '#/components/schemas/microsoft.graph.teamsTab'
-                    '#microsoft.graph.teamsTemplate': '#/components/schemas/microsoft.graph.teamsTemplate'
-                    '#microsoft.graph.teamworkBot': '#/components/schemas/microsoft.graph.teamworkBot'
-                    '#microsoft.graph.teamworkHostedContent': '#/components/schemas/microsoft.graph.teamworkHostedContent'
-                    '#microsoft.graph.teamworkTag': '#/components/schemas/microsoft.graph.teamworkTag'
-                    '#microsoft.graph.teamworkTagMember': '#/components/schemas/microsoft.graph.teamworkTagMember'
-                    '#microsoft.graph.temporaryAccessPassAuthenticationMethod': '#/components/schemas/microsoft.graph.temporaryAccessPassAuthenticationMethod'
-                    '#microsoft.graph.termStore.group': '#/components/schemas/microsoft.graph.termStore.group'
-                    '#microsoft.graph.termStore.relation': '#/components/schemas/microsoft.graph.termStore.relation'
-                    '#microsoft.graph.termStore.set': '#/components/schemas/microsoft.graph.termStore.set'
-                    '#microsoft.graph.termStore.store': '#/components/schemas/microsoft.graph.termStore.store'
-                    '#microsoft.graph.termStore.term': '#/components/schemas/microsoft.graph.termStore.term'
-                    '#microsoft.graph.thumbnailSet': '#/components/schemas/microsoft.graph.thumbnailSet'
-                    '#microsoft.graph.timeCard': '#/components/schemas/microsoft.graph.timeCard'
-                    '#microsoft.graph.timeOff': '#/components/schemas/microsoft.graph.timeOff'
-                    '#microsoft.graph.timeOffReason': '#/components/schemas/microsoft.graph.timeOffReason'
-                    '#microsoft.graph.timeOffRequest': '#/components/schemas/microsoft.graph.timeOffRequest'
-                    '#microsoft.graph.todo': '#/components/schemas/microsoft.graph.todo'
-                    '#microsoft.graph.todoTask': '#/components/schemas/microsoft.graph.todoTask'
-                    '#microsoft.graph.todoTaskList': '#/components/schemas/microsoft.graph.todoTaskList'
-                    '#microsoft.graph.trending': '#/components/schemas/microsoft.graph.trending'
-                    '#microsoft.graph.unifiedStorageQuota': '#/components/schemas/microsoft.graph.unifiedStorageQuota'
-                    '#microsoft.graph.usageRightsIncluded': '#/components/schemas/microsoft.graph.usageRightsIncluded'
-                    '#microsoft.graph.usedInsight': '#/components/schemas/microsoft.graph.usedInsight'
-                    '#microsoft.graph.user': '#/components/schemas/microsoft.graph.user'
-                    '#microsoft.graph.userActivity': '#/components/schemas/microsoft.graph.userActivity'
-                    '#microsoft.graph.userDataSecurityAndGovernance': '#/components/schemas/microsoft.graph.userDataSecurityAndGovernance'
-                    '#microsoft.graph.userInsightsSettings': '#/components/schemas/microsoft.graph.userInsightsSettings'
-                    '#microsoft.graph.userProtectionScopeContainer': '#/components/schemas/microsoft.graph.userProtectionScopeContainer'
-                    '#microsoft.graph.userScopeTeamsAppInstallation': '#/components/schemas/microsoft.graph.userScopeTeamsAppInstallation'
-                    '#microsoft.graph.userSettings': '#/components/schemas/microsoft.graph.userSettings'
-                    '#microsoft.graph.userSolutionRoot': '#/components/schemas/microsoft.graph.userSolutionRoot'
-                    '#microsoft.graph.userStorage': '#/components/schemas/microsoft.graph.userStorage'
-                    '#microsoft.graph.userTeamwork': '#/components/schemas/microsoft.graph.userTeamwork'
-                    '#microsoft.graph.windowsDeviceMalwareState': '#/components/schemas/microsoft.graph.windowsDeviceMalwareState'
-                    '#microsoft.graph.windowsHelloForBusinessAuthenticationMethod': '#/components/schemas/microsoft.graph.windowsHelloForBusinessAuthenticationMethod'
-                    '#microsoft.graph.windowsProtectionState': '#/components/schemas/microsoft.graph.windowsProtectionState'
-                    '#microsoft.graph.windowsSetting': '#/components/schemas/microsoft.graph.windowsSetting'
-                    '#microsoft.graph.windowsSettingInstance': '#/components/schemas/microsoft.graph.windowsSettingInstance'
-                    '#microsoft.graph.workHoursAndLocationsSetting': '#/components/schemas/microsoft.graph.workHoursAndLocationsSetting'
-                    '#microsoft.graph.workPlanOccurrence': '#/components/schemas/microsoft.graph.workPlanOccurrence'
-                    '#microsoft.graph.workPlanRecurrence': '#/components/schemas/microsoft.graph.workPlanRecurrence'
-                    '#microsoft.graph.workbook': '#/components/schemas/microsoft.graph.workbook'
-                    '#microsoft.graph.workbookApplication': '#/components/schemas/microsoft.graph.workbookApplication'
-                    '#microsoft.graph.workbookChart': '#/components/schemas/microsoft.graph.workbookChart'
-                    '#microsoft.graph.workbookChartAreaFormat': '#/components/schemas/microsoft.graph.workbookChartAreaFormat'
-                    '#microsoft.graph.workbookChartAxes': '#/components/schemas/microsoft.graph.workbookChartAxes'
-                    '#microsoft.graph.workbookChartAxis': '#/components/schemas/microsoft.graph.workbookChartAxis'
-                    '#microsoft.graph.workbookChartAxisFormat': '#/components/schemas/microsoft.graph.workbookChartAxisFormat'
-                    '#microsoft.graph.workbookChartAxisTitle': '#/components/schemas/microsoft.graph.workbookChartAxisTitle'
-                    '#microsoft.graph.workbookChartAxisTitleFormat': '#/components/schemas/microsoft.graph.workbookChartAxisTitleFormat'
-                    '#microsoft.graph.workbookChartDataLabelFormat': '#/components/schemas/microsoft.graph.workbookChartDataLabelFormat'
-                    '#microsoft.graph.workbookChartDataLabels': '#/components/schemas/microsoft.graph.workbookChartDataLabels'
-                    '#microsoft.graph.workbookChartFill': '#/components/schemas/microsoft.graph.workbookChartFill'
-                    '#microsoft.graph.workbookChartFont': '#/components/schemas/microsoft.graph.workbookChartFont'
-                    '#microsoft.graph.workbookChartGridlines': '#/components/schemas/microsoft.graph.workbookChartGridlines'
-                    '#microsoft.graph.workbookChartGridlinesFormat': '#/components/schemas/microsoft.graph.workbookChartGridlinesFormat'
-                    '#microsoft.graph.workbookChartLegend': '#/components/schemas/microsoft.graph.workbookChartLegend'
-                    '#microsoft.graph.workbookChartLegendFormat': '#/components/schemas/microsoft.graph.workbookChartLegendFormat'
-                    '#microsoft.graph.workbookChartLineFormat': '#/components/schemas/microsoft.graph.workbookChartLineFormat'
-                    '#microsoft.graph.workbookChartPoint': '#/components/schemas/microsoft.graph.workbookChartPoint'
-                    '#microsoft.graph.workbookChartPointFormat': '#/components/schemas/microsoft.graph.workbookChartPointFormat'
-                    '#microsoft.graph.workbookChartSeries': '#/components/schemas/microsoft.graph.workbookChartSeries'
-                    '#microsoft.graph.workbookChartSeriesFormat': '#/components/schemas/microsoft.graph.workbookChartSeriesFormat'
-                    '#microsoft.graph.workbookChartTitle': '#/components/schemas/microsoft.graph.workbookChartTitle'
-                    '#microsoft.graph.workbookChartTitleFormat': '#/components/schemas/microsoft.graph.workbookChartTitleFormat'
-                    '#microsoft.graph.workbookComment': '#/components/schemas/microsoft.graph.workbookComment'
-                    '#microsoft.graph.workbookCommentReply': '#/components/schemas/microsoft.graph.workbookCommentReply'
-                    '#microsoft.graph.workbookFilter': '#/components/schemas/microsoft.graph.workbookFilter'
-                    '#microsoft.graph.workbookFunctions': '#/components/schemas/microsoft.graph.workbookFunctions'
-                    '#microsoft.graph.workbookNamedItem': '#/components/schemas/microsoft.graph.workbookNamedItem'
-                    '#microsoft.graph.workbookOperation': '#/components/schemas/microsoft.graph.workbookOperation'
-                    '#microsoft.graph.workbookPivotTable': '#/components/schemas/microsoft.graph.workbookPivotTable'
-                    '#microsoft.graph.workbookTable': '#/components/schemas/microsoft.graph.workbookTable'
-                    '#microsoft.graph.workbookTableColumn': '#/components/schemas/microsoft.graph.workbookTableColumn'
-                    '#microsoft.graph.workbookTableRow': '#/components/schemas/microsoft.graph.workbookTableRow'
-                    '#microsoft.graph.workbookTableSort': '#/components/schemas/microsoft.graph.workbookTableSort'
-                    '#microsoft.graph.workbookWorksheet': '#/components/schemas/microsoft.graph.workbookWorksheet'
-                    '#microsoft.graph.workbookWorksheetProtection': '#/components/schemas/microsoft.graph.workbookWorksheetProtection'
-                    '#microsoft.graph.workingTimeSchedule': '#/components/schemas/microsoft.graph.workingTimeSchedule'
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -5835,8 +5510,6 @@ components:
                   type: object
             x-ms-discriminator-value: '#microsoft.graph.event'
         microsoft.graph.eventMessageDetail:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -5870,9 +5543,7 @@ components:
         microsoft.graph.extension:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                   required:
@@ -6683,14 +6354,6 @@ components:
             title: hyperlinkOrPictureColumn
             type: object
         microsoft.graph.identity:
-            discriminator:
-                mapping:
-                    '#microsoft.graph.sharePointGroupIdentity': '#/components/schemas/microsoft.graph.sharePointGroupIdentity'
-                    '#microsoft.graph.sharePointIdentity': '#/components/schemas/microsoft.graph.sharePointIdentity'
-                    '#microsoft.graph.teamworkConversationIdentity': '#/components/schemas/microsoft.graph.teamworkConversationIdentity'
-                    '#microsoft.graph.teamworkUserIdentity': '#/components/schemas/microsoft.graph.teamworkUserIdentity'
-                    '#microsoft.graph.userIdentity': '#/components/schemas/microsoft.graph.userIdentity'
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -6707,13 +6370,6 @@ components:
             title: identity
             type: object
         microsoft.graph.identitySet:
-            discriminator:
-                mapping:
-                    '#microsoft.graph.chatMessageFromIdentitySet': '#/components/schemas/microsoft.graph.chatMessageFromIdentitySet'
-                    '#microsoft.graph.chatMessageMentionedIdentitySet': '#/components/schemas/microsoft.graph.chatMessageMentionedIdentitySet'
-                    '#microsoft.graph.chatMessageReactionIdentitySet': '#/components/schemas/microsoft.graph.chatMessageReactionIdentitySet'
-                    '#microsoft.graph.sharePointIdentitySet': '#/components/schemas/microsoft.graph.sharePointIdentitySet'
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -6894,10 +6550,6 @@ components:
             title: integerRange
             type: object
         microsoft.graph.integratedApplicationMetadata:
-            discriminator:
-                mapping:
-                    '#microsoft.graph.protectedApplicationMetadata': '#/components/schemas/microsoft.graph.protectedApplicationMetadata'
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -7240,9 +6892,7 @@ components:
         microsoft.graph.learningCourseActivity:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     completedDateTime:
@@ -7552,11 +7202,7 @@ components:
         microsoft.graph.listItemVersion:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.baseItemVersion'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.documentSetVersion': '#/components/schemas/microsoft.graph.documentSetVersion'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.listItemVersion'
                         type: string
@@ -7617,8 +7263,6 @@ components:
             title: localeInfo
             type: object
         microsoft.graph.location:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -7693,10 +7337,6 @@ components:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
                 - description: The status of a long-running operation.
-                  discriminator:
-                    mapping:
-                        '#microsoft.graph.richLongRunningOperation': '#/components/schemas/microsoft.graph.richLongRunningOperation'
-                    propertyName: '@odata.type'
                   properties:
                     '@odata.type':
                         type: string
@@ -7770,9 +7410,7 @@ components:
         microsoft.graph.mailFolder:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     childFolderCount:
@@ -7969,8 +7607,6 @@ components:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
                 - description: The ManagedAppPolicy resource represents a base type for platform specific policies.
-                  discriminator:
-                    propertyName: '@odata.type'
                   properties:
                     '@odata.type':
                         type: string
@@ -8003,8 +7639,6 @@ components:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
                 - description: The ManagedAppEntity is the base entity type for all other entity types under app management workflow.
-                  discriminator:
-                    propertyName: '@odata.type'
                   properties:
                     '@odata.type':
                         type: string
@@ -8652,8 +8286,6 @@ components:
             title: meetingLiveShareOptions
             type: string
         microsoft.graph.meetingParticipantInfo:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -8699,9 +8331,7 @@ components:
         microsoft.graph.message:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.outlookItem'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.message'
                         type: string
@@ -9201,8 +8831,6 @@ components:
             type: string
         microsoft.graph.mobileAppIdentifier:
             description: The identifier for a mobile app.
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -9385,11 +9013,7 @@ components:
         microsoft.graph.offerShiftRequest:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.scheduleChangeRequest'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.swapShiftsChangeRequest': '#/components/schemas/microsoft.graph.swapShiftsChangeRequest'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.offerShiftRequest'
                         type: string
@@ -9419,11 +9043,7 @@ components:
         microsoft.graph.officeGraphInsights:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.itemInsights': '#/components/schemas/microsoft.graph.itemInsights'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     shared:
@@ -9605,17 +9225,7 @@ components:
         microsoft.graph.onenoteEntityBaseModel:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.notebook': '#/components/schemas/microsoft.graph.notebook'
-                        '#microsoft.graph.onenoteEntityHierarchyModel': '#/components/schemas/microsoft.graph.onenoteEntityHierarchyModel'
-                        '#microsoft.graph.onenoteEntitySchemaObjectModel': '#/components/schemas/microsoft.graph.onenoteEntitySchemaObjectModel'
-                        '#microsoft.graph.onenotePage': '#/components/schemas/microsoft.graph.onenotePage'
-                        '#microsoft.graph.onenoteResource': '#/components/schemas/microsoft.graph.onenoteResource'
-                        '#microsoft.graph.onenoteSection': '#/components/schemas/microsoft.graph.onenoteSection'
-                        '#microsoft.graph.sectionGroup': '#/components/schemas/microsoft.graph.sectionGroup'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     self:
@@ -9629,13 +9239,7 @@ components:
         microsoft.graph.onenoteEntityHierarchyModel:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.onenoteEntitySchemaObjectModel'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.notebook': '#/components/schemas/microsoft.graph.notebook'
-                        '#microsoft.graph.onenoteSection': '#/components/schemas/microsoft.graph.onenoteSection'
-                        '#microsoft.graph.sectionGroup': '#/components/schemas/microsoft.graph.sectionGroup'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.onenoteEntityHierarchyModel'
                         type: string
@@ -9668,15 +9272,7 @@ components:
         microsoft.graph.onenoteEntitySchemaObjectModel:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.onenoteEntityBaseModel'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.notebook': '#/components/schemas/microsoft.graph.notebook'
-                        '#microsoft.graph.onenoteEntityHierarchyModel': '#/components/schemas/microsoft.graph.onenoteEntityHierarchyModel'
-                        '#microsoft.graph.onenotePage': '#/components/schemas/microsoft.graph.onenotePage'
-                        '#microsoft.graph.onenoteSection': '#/components/schemas/microsoft.graph.onenoteSection'
-                        '#microsoft.graph.sectionGroup': '#/components/schemas/microsoft.graph.sectionGroup'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.onenoteEntitySchemaObjectModel'
                         type: string
@@ -9958,11 +9554,7 @@ components:
         microsoft.graph.onlineMeetingBase:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.onlineMeeting': '#/components/schemas/microsoft.graph.onlineMeeting'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     allowAttendeeToEnableCamera:
@@ -10287,11 +9879,7 @@ components:
         microsoft.graph.operation:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.onenoteOperation': '#/components/schemas/microsoft.graph.onenoteOperation'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     createdDateTime:
@@ -10433,14 +10021,7 @@ components:
         microsoft.graph.outlookItem:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.contact': '#/components/schemas/microsoft.graph.contact'
-                        '#microsoft.graph.event': '#/components/schemas/microsoft.graph.event'
-                        '#microsoft.graph.message': '#/components/schemas/microsoft.graph.message'
-                        '#microsoft.graph.post': '#/components/schemas/microsoft.graph.post'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     categories:
@@ -11616,8 +11197,6 @@ components:
                   type: object
             x-ms-discriminator-value: '#microsoft.graph.platformCredentialAuthenticationMethod'
         microsoft.graph.policyLocation:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -12402,12 +11981,7 @@ components:
         microsoft.graph.printerBase:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.printer': '#/components/schemas/microsoft.graph.printer'
-                        '#microsoft.graph.printerShare': '#/components/schemas/microsoft.graph.printerShare'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     capabilities:
@@ -13759,8 +13333,6 @@ components:
             title: printerStatus
             type: object
         microsoft.graph.processContentMetadataBase:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -14032,11 +13604,6 @@ components:
             title: quota
             type: object
         microsoft.graph.recipient:
-            discriminator:
-                mapping:
-                    '#microsoft.graph.attendee': '#/components/schemas/microsoft.graph.attendee'
-                    '#microsoft.graph.attendeeBase': '#/components/schemas/microsoft.graph.attendeeBase'
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -14607,14 +14174,7 @@ components:
         microsoft.graph.scheduleChangeRequest:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.changeTrackedEntity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.offerShiftRequest': '#/components/schemas/microsoft.graph.offerShiftRequest'
-                        '#microsoft.graph.openShiftChangeRequest': '#/components/schemas/microsoft.graph.openShiftChangeRequest'
-                        '#microsoft.graph.swapShiftsChangeRequest': '#/components/schemas/microsoft.graph.swapShiftsChangeRequest'
-                        '#microsoft.graph.timeOffRequest': '#/components/schemas/microsoft.graph.timeOffRequest'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.scheduleChangeRequest'
                         type: string
@@ -14684,12 +14244,6 @@ components:
             title: scheduleChangeState
             type: string
         microsoft.graph.scheduleEntity:
-            discriminator:
-                mapping:
-                    '#microsoft.graph.openShiftItem': '#/components/schemas/microsoft.graph.openShiftItem'
-                    '#microsoft.graph.shiftItem': '#/components/schemas/microsoft.graph.shiftItem'
-                    '#microsoft.graph.timeOffItem': '#/components/schemas/microsoft.graph.timeOffItem'
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -15019,8 +14573,6 @@ components:
             title: servicePlanInfo
             type: object
         microsoft.graph.serviceProvisioningError:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -15488,11 +15040,7 @@ components:
         microsoft.graph.shiftItem:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.scheduleEntity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.openShiftItem': '#/components/schemas/microsoft.graph.openShiftItem'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     activities:
@@ -15842,11 +15390,7 @@ components:
         microsoft.graph.storageQuotaBreakdown:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.serviceStorageQuotaBreakdown': '#/components/schemas/microsoft.graph.serviceStorageQuotaBreakdown'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     displayName:
@@ -16196,12 +15740,7 @@ components:
         microsoft.graph.teamInfo:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.associatedTeamInfo': '#/components/schemas/microsoft.graph.associatedTeamInfo'
-                        '#microsoft.graph.sharedWithChannelTeamInfo': '#/components/schemas/microsoft.graph.sharedWithChannelTeamInfo'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     displayName:
@@ -16451,11 +15990,7 @@ components:
         microsoft.graph.teamsAppInstallation:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.userScopeTeamsAppInstallation': '#/components/schemas/microsoft.graph.userScopeTeamsAppInstallation'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     consentedPermissionSet:
@@ -16704,11 +16239,7 @@ components:
         microsoft.graph.teamworkHostedContent:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.entity'
-                - discriminator:
-                    mapping:
-                        '#microsoft.graph.chatMessageHostedContent': '#/components/schemas/microsoft.graph.chatMessageHostedContent'
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         type: string
                     contentBytes:
@@ -17646,8 +17177,6 @@ components:
             title: timeSlot
             type: object
         microsoft.graph.timeZoneBase:
-            discriminator:
-                propertyName: '@odata.type'
             properties:
                 '@odata.type':
                     type: string
@@ -18042,9 +17571,7 @@ components:
         microsoft.graph.user:
             allOf:
                 - $ref: '#/components/schemas/microsoft.graph.directoryObject'
-                - discriminator:
-                    propertyName: '@odata.type'
-                  properties:
+                - properties:
                     '@odata.type':
                         default: '#microsoft.graph.user'
                         type: string

@@ -19,5 +19,16 @@ https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-fl
 ### Azure CLI
 https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux?pivots=apt
 
+## Testing
+
+```sh
+go test ./cmd/graph-proxy/...
+GRAPH_PROXY_TEST_LOG=1 go test -v ./cmd/graph-proxy
+```
+
+`integration_test.go` runs the IMAP and SMTP proxies against a local fake
+Microsoft Graph + Entra endpoint (no live credentials needed). Use
+`-graph-base-url` to point the binary at a custom Graph endpoint.
+
 
 

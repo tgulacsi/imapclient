@@ -969,10 +969,10 @@ func (s *session) Fetch(w *imapserver.FetchWriter, numSet imap.NumSet, options *
 					msg.Header.Add(k, v)
 				}
 			}
-			if gm.GetFlag().GetFlagStatus().String() == "flagged" {
+			if fl := gm.GetFlag(); fl != nil && fl.GetFlagStatus() != nil && fl.GetFlagStatus().String() == "flagged" {
 				msg.Flags[imap.FlagFlagged] = struct{}{}
 			}
-			if *gm.GetIsRead() {
+			if isRead := gm.GetIsRead(); isRead != nil && *isRead {
 				msg.Flags[imap.FlagSeen] = struct{}{}
 			}
 			mw := w.CreateMessage(uint32(msg.UID))
@@ -994,28 +994,27 @@ func (s *session) Store(w *imapserver.FetchWriter, numSet imap.NumSet, flags *im
 	return s.idm.forNumSet(ctx, s.folderID, numSet, true, nil,
 		func(ctx context.Context, msgID string) error {
 			upd := graph.NewMessage()
-			var tbd bool
+			var changed bool
 			for _, f := range flags.Flags {
 				switch f {
 				case imap.FlagSeen:
-					t := true
+					t := flags.Op != imap.StoreFlagsDel
 					upd.SetIsRead(&t)
+					changed = true
 				case imap.FlagFlagged:
-					upd.SetFlag(graph.NewFlag(true))
-				case imap.FlagDeleted:
-					tbd = true
+					upd.SetFlag(graph.NewFlag(flags.Op != imap.StoreFlagsDel))
+					changed = true
 				}
 			}
-			msg, err := s.cl.UpdateMessage(ctx, s.userID, msgID, upd)
-			if err != nil {
-				return err
-			}
-			if tbd {
-				if err := s.cl.DeleteMessage(ctx, s.userID, s.folderID, msgID); err != nil {
+			if changed {
+				if _, err := s.cl.UpdateMessage(ctx, s.userID, msgID, upd); err != nil {
 					return err
 				}
 			}
-			uid := s.idm.uidOf(s.folderID, *msg.GetId())
+			if flags.Silent {
+				return nil
+			}
+			uid := s.idm.uidOf(s.folderID, msgID)
 			mw := w.CreateMessage(uint32(uid))
 			mw.WriteFlags(flags.Flags)
 			mw.WriteUID(uid)

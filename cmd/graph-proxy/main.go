@@ -52,6 +52,7 @@ func Main() error {
 	flagCacheSizeMiB := FS.Int("cache-max-mb", 512, "cache max size in MiB")
 	FS.StringVar(&proxyConf.ClientID, "client-id", "34f2c0c1-b509-43c5-aae8-56c10fa19ed7", "ClientID")
 	FS.StringVar(&proxyConf.ClientCert, "client-cert", "", "client certificate .pem")
+	FS.StringVar(&proxyConf.GraphBaseURL, "graph-base-url", "", "Microsoft Graph API base URL (empty for the default)")
 	// flagRedirectURI := flag.String("redirect-uri", "http://localhost:19414/auth-response", "The redirect URI you send in the request to the login server")
 	// flagClientSecret := flag.String("client-secret", "", "ClientSecret")
 	// flagTenantID := flag.String("tenant-id", "", "TenantID")

@@ -251,7 +251,7 @@ func (m *uidMap) forNumSet(ctx context.Context,
 				p := ids[0]
 				ids = ids[1:]
 				if Contains(imap.UID(p.UID)) {
-					return p.MsgID, len(ids) != 0
+					return p.MsgID, true
 				}
 			}
 			return "", false
@@ -264,7 +264,7 @@ func (m *uidMap) forNumSet(ctx context.Context,
 					n := nums[0]
 					nums = nums[1:]
 					if id := m.idOf(folderID, imap.UID(n)); id != "" {
-						return id, len(nums) != 0
+						return id, true
 					}
 				}
 				return "", false
@@ -292,7 +292,7 @@ func (m *uidMap) forNumSet(ctx context.Context,
 						msgID++
 					}
 					if id := m.idOf(folderID, msgID); id != "" {
-						return id, cont
+						return id, true
 					}
 				}
 				return "", false

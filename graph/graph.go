@@ -14,6 +14,7 @@ import (
 	"io"
 	"log/slog"
 	"mime"
+	"os"
 	"slices"
 	"strings"
 
@@ -166,6 +167,7 @@ var (
 
 type CredentialOptions struct {
 	Secret, RedirectURL, IDOrPrincipalName string
+	BaseURL                                string
 	Certs                                  []*x509.Certificate
 	Key                                    crypto.PrivateKey
 }
@@ -185,6 +187,7 @@ func NewGraphMailClient(
 		cache = azidentity.Cache{}
 	}
 
+	disableInstanceDiscovery := credOpts.BaseURL != "" || os.Getenv("AZURE_AUTHORITY_HOST") != ""
 	var cred azcore.TokenCredential
 	var scopes []string
 	var isDelegated bool
@@ -195,18 +198,23 @@ func NewGraphMailClient(
 			&azidentity.ClientCertificateCredentialOptions{
 				AdditionallyAllowedTenants: []string{"*"},
 				Cache:                      cache,
+				DisableInstanceDiscovery:   disableInstanceDiscovery,
 			},
 		)
 	} else if isDelegated = credOpts.Secret == ""; isDelegated {
 		cred, err = azidentity.NewInteractiveBrowserCredential(&azidentity.InteractiveBrowserCredentialOptions{
 			ClientID: clientID, TenantID: tenantID, Cache: cache,
 			RedirectURL: credOpts.RedirectURL,
+			DisableInstanceDiscovery: disableInstanceDiscovery,
 		})
 		scopes = delegatedScopes
 	} else {
 		cred, err = azidentity.NewClientSecretCredential(
 			tenantID, clientID, credOpts.Secret,
-			&azidentity.ClientSecretCredentialOptions{Cache: cache},
+			&azidentity.ClientSecretCredentialOptions{
+				Cache:                    cache,
+				DisableInstanceDiscovery: disableInstanceDiscovery,
+			},
 		)
 		scopes = applicationScopes
 	}
@@ -214,10 +222,10 @@ func NewGraphMailClient(
 		return GraphMailClient{}, nil, fmt.Errorf("azidentity: %w", err)
 	}
 
-	client, err := msgraph.NewGraphServiceClientWithCredentials(
-		cred, scopes)
+	client, err := msgraph.NewGraphServiceClientWithCredentialsAndBaseURL(
+		cred, scopes, credOpts.BaseURL)
 	if err != nil {
-		return GraphMailClient{}, nil, fmt.Errorf("NewGraphServiceClientWithCredentials: %w", err)
+		return GraphMailClient{}, nil, fmt.Errorf("NewGraphServiceClientWithCredentialsAndBaseURL: %w", err)
 	}
 	var userID string
 	if isDelegated {

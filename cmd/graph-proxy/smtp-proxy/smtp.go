@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"strings"
 	// "sync"
 	"time"
@@ -25,16 +26,16 @@ import (
 func New(ctx context.Context, config pconfig.ProxyConfig) (*proxy, error) {
 	done := ctx.Done()
 	logger := zlog.SFromContext(ctx)
+	clients, err := pconfig.NewClientCache(config)
+	if err != nil {
+		return nil, err
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	ctx = zlog.NewSContext(ctx, logger)
 	P := proxy{
 		ctx:      ctx,
 		clientID: config.ClientID,
-	}
-	go func() { <-done; cancel(); P.srv.Close() }()
-	var err error
-	if P.clients, err = pconfig.NewClientCache(config); err != nil {
-		return nil, err
+		clients:  clients,
 	}
 	P.srv = smtp.NewServer(&P)
 	P.srv.AllowInsecureAuth = true
@@ -46,6 +47,8 @@ func New(ctx context.Context, config pconfig.ProxyConfig) (*proxy, error) {
 		// during authentication.
 		P.srv.Debug = pconfig.NewSLogDebugWriter(logger)
 	}
+	srv := P.srv
+	go func() { <-done; cancel(); srv.Close() }()
 	return &P, nil
 }
 
@@ -60,7 +63,6 @@ type proxy struct {
 
 func (P *proxy) Close() error {
 	srv := P.srv
-	P.srv = nil
 	if srv != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		srv.Shutdown(ctx)
@@ -69,10 +71,22 @@ func (P *proxy) Close() error {
 	}
 	return nil
 }
+func (P *proxy) Serve(ln net.Listener) error {
+	zlog.SFromContext(P.ctx).Info("listen", "addr", ln.Addr())
+	go func() {
+		<-P.ctx.Done()
+		ln.Close()
+	}()
+	return P.srv.Serve(ln)
+}
+
 func (P *proxy) ListenAndServe(addr string) error {
 	P.srv.Addr = addr
-	zlog.SFromContext(P.ctx).Info("listen", "addr", addr)
-	return P.srv.ListenAndServe()
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	return P.Serve(ln)
 }
 
 var _ smtp.Backend = (*proxy)(nil)

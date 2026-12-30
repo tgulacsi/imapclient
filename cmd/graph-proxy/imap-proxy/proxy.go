@@ -118,6 +118,12 @@ func (P *proxy) ListenAndServe(addr string) error {
 	if err != nil {
 		return err
 	}
+	return P.Serve(ln)
+}
+
+// Serve accepts IMAP connections on ln until the proxy context is cancelled.
+func (P *proxy) Serve(ln net.Listener) error {
+	P.logger().Info("listen", "addr", ln.Addr())
 	go func() {
 		<-P.ctx.Done()
 		ln.Close()

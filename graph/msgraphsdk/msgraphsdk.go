@@ -11,6 +11,9 @@ package msgraphsdk
 
 import (
 	"errors"
+	"fmt"
+	"net/url"
+	"slices"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/microsoft/kiota-abstractions-go"
@@ -107,4 +110,27 @@ func NewGraphServiceClientWithCredentialsAndHosts(credential azcore.TokenCredent
 		return nil, err
 	}
 	return NewGraphServiceClient(adapter), nil
+}
+
+// NewGraphServiceClientWithCredentialsAndBaseURL instantiates a new
+// GraphServiceClient pointed at baseURL, allowing that host to receive tokens.
+func NewGraphServiceClientWithCredentialsAndBaseURL(credential azcore.TokenCredential, scopes []string, baseURL string) (*GraphServiceClient, error) {
+	if baseURL == "" {
+		return NewGraphServiceClientWithCredentials(credential, scopes)
+	}
+	u, err := url.Parse(baseURL)
+	if err != nil {
+		return nil, fmt.Errorf("parse baseURL %q: %w", baseURL, err)
+	}
+	if u.Hostname() == "" {
+		return nil, fmt.Errorf("baseURL %q has no host", baseURL)
+	}
+	client, err := NewGraphServiceClientWithCredentialsAndHosts(
+		credential, scopes, append(slices.Clone(defaultValidHosts), u.Hostname()),
+	)
+	if err != nil {
+		return nil, err
+	}
+	client.GetAdapter().SetBaseUrl(baseURL)
+	return client, nil
 }

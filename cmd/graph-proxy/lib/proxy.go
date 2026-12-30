@@ -17,11 +17,15 @@ import (
 type ProxyConfig struct {
 	ClientID, ClientCert string
 	RedirectURI          string
+	GraphBaseURL         string
 	RateLimit            float64
 }
 
 func (config ProxyConfig) CredOpts() (graph.CredentialOptions, error) {
-	credOpts := graph.CredentialOptions{RedirectURL: config.RedirectURI}
+	credOpts := graph.CredentialOptions{
+		RedirectURL: config.RedirectURI,
+		BaseURL:     config.GraphBaseURL,
+	}
 	if config.ClientCert == "" {
 		return credOpts, nil
 	}

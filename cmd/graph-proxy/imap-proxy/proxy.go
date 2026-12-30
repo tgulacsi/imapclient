@@ -89,7 +89,7 @@ func New(
 		// the server is susceptible to man-in-the-middle attacks.
 		InsecureAuth: true,
 	}
-	if false && logger.Enabled(ctx, slog.LevelDebug) {
+	if os.Getenv("GRAPH_PROXY_DEBUG_WIRE") != "" && logger.Enabled(ctx, slog.LevelDebug) {
 		// Raw ingress and egress data will be written to this writer, if any.
 		// Note, this may include sensitive information such as credentials used
 		// during authentication.

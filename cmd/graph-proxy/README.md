@@ -24,6 +24,7 @@ https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux?pivots=apt
 ```sh
 go test ./cmd/graph-proxy/...
 GRAPH_PROXY_TEST_LOG=1 go test -v ./cmd/graph-proxy
+GRAPH_PROXY_TEST_LOG=1 GRAPH_PROXY_DEBUG_WIRE=1 go test -v ./cmd/graph-proxy  # raw IMAP
 ```
 
 `integration_test.go` runs the IMAP and SMTP proxies against a local fake

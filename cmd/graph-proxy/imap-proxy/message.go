@@ -90,13 +90,15 @@ func (msg *message) getHeader() (gomessage.Header, error) {
 	return msg.Header, nil
 }
 
-func (msg *message) fetch(ctx context.Context, w *imapserver.FetchResponseWriter, options *imap.FetchOptions) error {
+func (msg *message) fetch(ctx context.Context, w *imapserver.FetchResponseWriter, options *imap.FetchOptions, uidCmd bool) error {
 	header, err := msg.getHeader()
 	if err != nil {
 		return err
 	}
 
-	w.WriteUID(msg.UID)
+	if uidCmd || options.UID {
+		w.WriteUID(msg.UID)
+	}
 	defer w.Close()
 
 	if options.Flags {
@@ -320,14 +322,16 @@ func (msg *message) writeBodySection(ctx context.Context, w io.Writer, item *ima
 	if logger.Enabled(ctx, slog.LevelDebug) {
 		logger.Debug("writeBodySection", "item", item, "found", found.Header.Header.Map())
 	}
-	writeHeader := true
-	switch item.Specifier {
-	case imap.PartSpecifierNone:
-		writeHeader = len(item.Part) == 0
-	case imap.PartSpecifierText:
-		writeHeader = false
-	}
+	writeHeader := item.Specifier != imap.PartSpecifierText
 	if writeHeader {
+		if item.Specifier == imap.PartSpecifierHeader {
+			for field := header.Header.Fields(); field.Next(); {
+				k := strings.ToLower(field.Key())
+				if k == "mime-version" || strings.HasPrefix(k, "content-") {
+					field.Del()
+				}
+			}
+		}
 		if err := textproto.WriteHeader(w, header.Header); err != nil {
 			return err
 		}

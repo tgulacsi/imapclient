@@ -928,3 +928,123 @@ func TestIMAPSearchAndEnvelope(t *testing.T) {
 		}
 	}
 }
+
+func TestIMAPSequenceNumbersAndSearchAfterExpunge(t *testing.T) {
+	p := startProxy(t)
+	c := p.dialIMAP(t)
+	p.login(t, c)
+	if _, err := c.Select("INBOX", nil).Wait(); err != nil {
+		t.Fatalf("SELECT: %v", err)
+	}
+	uids := inboxUIDs(t, c)
+	if len(uids) != 2 {
+		t.Fatalf("inboxUIDs = %v, want 2", uids)
+	}
+	if _, err := c.UIDExpunge(imap.UIDSetNum(uids[0])).Collect(); err != nil {
+		t.Fatalf("UID EXPUNGE: %v", err)
+	}
+
+	seqRes, err := c.Search(&imap.SearchCriteria{}, nil).Wait()
+	if err != nil {
+		t.Fatalf("SEARCH ALL: %v", err)
+	}
+	seqNums, ok := seqRes.All.(imap.SeqSet)
+	if !ok {
+		t.Fatalf("SEARCH returned %T, want imap.SeqSet", seqRes.All)
+	}
+	if nums, _ := seqNums.Nums(); !slices.Equal(nums, []uint32{1}) {
+		t.Errorf("SEARCH ALL = %v, want sequence number 1", nums)
+	}
+
+	uidRes, err := c.UIDSearch(&imap.SearchCriteria{}, nil).Wait()
+	if err != nil {
+		t.Fatalf("UID SEARCH ALL: %v", err)
+	}
+	gotUIDs, ok := uidRes.All.(imap.UIDSet)
+	if !ok {
+		t.Fatalf("UID SEARCH returned %T, want imap.UIDSet", uidRes.All)
+	}
+	if nums, _ := gotUIDs.Nums(); !slices.Equal(nums, []imap.UID{uids[1]}) {
+		t.Errorf("UID SEARCH ALL = %v, want UID %v", nums, uids[1])
+	}
+
+	data, err := c.Fetch(imap.SeqSetNum(1), &imap.FetchOptions{
+		RFC822Size:   true,
+		InternalDate: true,
+		BodySection: []*imap.FetchItemBodySection{{
+			Specifier:    imap.PartSpecifierHeader,
+			HeaderFields: []string{"Subject"},
+		}},
+	}).Collect()
+	if err != nil {
+		t.Fatalf("FETCH 1: %v", err)
+	}
+	if len(data) != 1 {
+		t.Fatalf("FETCH 1 returned %d messages, want 1", len(data))
+	}
+	d := data[0]
+	if d.RFC822Size <= 0 || d.InternalDate.IsZero() {
+		t.Errorf("FETCH 1 size/date = %d/%v, want both set", d.RFC822Size, d.InternalDate)
+	}
+	if len(d.BodySection) != 1 || !strings.Contains(string(d.BodySection[0].Bytes), "Subject: Second message") {
+		t.Errorf("FETCH 1 BODY[HEADER.FIELDS (Subject)] = %+v", d.BodySection)
+	}
+	if strings.Contains(string(d.BodySection[0].Bytes), "Content-Type:") {
+		t.Errorf("BODY[HEADER.FIELDS] should not include MIME headers: %q", d.BodySection[0].Bytes)
+	}
+}
+
+func TestIMAPFetchMultipartBodySections(t *testing.T) {
+	p := startProxy(t)
+	const multipart = "From: Alice <alice@example.test>\r\n" +
+		"To: Bob <bob@example.test>\r\n" +
+		"Subject: Multipart message\r\n" +
+		"Date: Fri, 03 Jan 2025 12:00:00 +0000\r\n" +
+		"MIME-Version: 1.0\r\n" +
+		"Content-Type: multipart/mixed; boundary=BOUND\r\n" +
+		"\r\n" +
+		"--BOUND\r\n" +
+		"Content-Type: text/plain; charset=utf-8\r\n" +
+		"\r\n" +
+		"Part one body.\r\n" +
+		"--BOUND\r\n" +
+		"Content-Type: text/html; charset=utf-8\r\n" +
+		"\r\n" +
+		"<p>Part two body.</p>\r\n" +
+		"--BOUND--\r\n"
+	p.fake.mu.Lock()
+	p.fake.addMessage("msg-3", inboxID, false, []byte(multipart))
+	p.fake.mu.Unlock()
+
+	c := p.dialIMAP(t)
+	p.login(t, c)
+	if _, err := c.Select("INBOX", nil).Wait(); err != nil {
+		t.Fatalf("SELECT: %v", err)
+	}
+	data, err := c.Fetch(imap.UIDSetNum(3), &imap.FetchOptions{
+		BodySection: []*imap.FetchItemBodySection{
+			{Part: []int{1}},
+			{Part: []int{1}, Specifier: imap.PartSpecifierMIME},
+			{Part: []int{1}, Specifier: imap.PartSpecifierText},
+		},
+	}).Collect()
+	if err != nil {
+		t.Fatalf("FETCH BODY sections: %v", err)
+	}
+	if len(data) != 1 || len(data[0].BodySection) != 3 {
+		t.Fatalf("FETCH returned %d messages with %d sections, want 1 with 3", len(data), len(data[0].BodySection))
+	}
+	sections := data[0].BodySection
+	if !strings.Contains(string(sections[0].Bytes), "Content-Type: text/plain") ||
+		!strings.Contains(string(sections[0].Bytes), "Part one body.") {
+		t.Errorf("BODY[1] = %q, want part MIME header and body", sections[0].Bytes)
+	}
+	if !strings.Contains(string(sections[1].Bytes), "Content-Type: text/plain") ||
+		strings.Contains(string(sections[1].Bytes), "Part one body.") {
+		t.Errorf("BODY[1.MIME] = %q, want only MIME header", sections[1].Bytes)
+	}
+	if strings.Contains(string(sections[2].Bytes), "Content-Type:") ||
+		!strings.Contains(string(sections[2].Bytes), "Part one body.") {
+		t.Errorf("BODY[1.TEXT] = %q, want only body", sections[2].Bytes)
+	}
+}

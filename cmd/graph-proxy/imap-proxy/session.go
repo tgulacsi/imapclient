@@ -18,6 +18,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/exp/maps"
@@ -683,16 +684,20 @@ func (s *session) Expunge(w *imapserver.ExpungeWriter, uids *imap.UIDSet) error 
 	}
 	ctx, cancel := context.WithTimeout(s.p.ctx, 5*time.Minute)
 	defer cancel()
+	var mu sync.Mutex
 	return s.idm.forNumSet(ctx, s.folderID, *uids, true,
 		s.folderFetcher(s.folderID),
 		func(ctx context.Context, msgID string) error {
+			mu.Lock()
+			defer mu.Unlock()
+			uid := s.idm.uidOf(s.folderID, msgID)
+			seq := s.idm.seqOf(s.folderID, uid)
 			err := s.cl.DeleteMessage(ctx, s.userID, s.folderID, msgID)
-			if wErr := w.WriteExpunge(uint32(s.idm.uidOf(
-				s.folderID, msgID,
-			))); wErr != nil && err == nil {
-				err = wErr
+			if err != nil {
+				return err
 			}
-			return err
+			s.idm.remove(s.folderID, uid)
+			return w.WriteExpunge(seq)
 		})
 }
 
@@ -811,23 +816,67 @@ func (s *session) Search(kind imapserver.NumKind, criteria *imap.SearchCriteria,
 	} else {
 		logger.Debug("ListMessages", "qry", qry, "folder", s.folderID, "msgsNum", len(msgs))
 	}
-	var nums imap.UIDSet
-	sd := imap.SearchData{Count: uint32(len(msgs))}
+	var uids imap.UIDSet
+	var seqs imap.SeqSet
+	sd := imap.SearchData{}
 	for i, m := range msgs {
-		uid := s.idm.uidOf(s.folderID, *m.GetId())
-		if u := uint32(uid); i == 0 {
-			sd.Min, sd.Max = u, u
-		} else {
-			if sd.Min > u {
-				sd.Min = u
+		id := m.GetId()
+		if id == nil || *id == "" {
+			continue
+		}
+		seq := uint32(i + 1)
+		uid := s.idm.uidOf(s.folderID, *id)
+		if criteria != nil {
+			if len(criteria.SeqNum) != 0 {
+				var match bool
+				for _, ss := range criteria.SeqNum {
+					if ss.Contains(seq) {
+						match = true
+						break
+					}
+				}
+				if !match {
+					continue
+				}
 			}
-			if sd.Max < u {
-				sd.Max = u
+			if len(criteria.UID) != 0 {
+				var match bool
+				for _, us := range criteria.UID {
+					if us.Contains(uid) {
+						match = true
+						break
+					}
+				}
+				if !match {
+					continue
+				}
 			}
 		}
-		nums.AddNum(uid)
+		var n uint32
+		if kind == imapserver.NumKindSeq {
+			n = seq
+			seqs.AddNum(n)
+		} else {
+			n = uint32(uid)
+			uids.AddNum(uid)
+		}
+		if sd.Count == 0 {
+			sd.Min, sd.Max = n, n
+		} else {
+			if sd.Min > n {
+				sd.Min = n
+			}
+			if sd.Max < n {
+				sd.Max = n
+			}
+		}
+		sd.Count++
 	}
-	sd.All = nums
+	if kind == imapserver.NumKindSeq {
+		sd.All = seqs
+	} else {
+		sd.All = uids
+	}
 	logger.Debug("ListMessages", "sd", sd)
 	return &sd, err
 }
@@ -935,6 +984,7 @@ func (s *session) Fetch(w *imapserver.FetchWriter, numSet imap.NumSet, options *
 	}
 
 	qry := graph.Query{Select: []string{"flag", "isRead", "id", "importance", "internetMessageHeaders"}}
+	_, uidCmd := numSet.(imap.UIDSet)
 	return s.idm.forNumSet(ctx, s.folderID, numSet, true,
 		s.folderFetcher(s.folderID),
 		func(ctx context.Context, msgID string) error {
@@ -953,8 +1003,9 @@ func (s *session) Fetch(w *imapserver.FetchWriter, numSet imap.NumSet, options *
 			}
 			logger.Debug("GetMessage", "messages", gm)
 
+			uid := s.idm.uidOf(s.folderID, msgID)
 			msg := message{
-				UID:    s.idm.uidOf(s.folderID, msgID),
+				UID:    uid,
 				GetBuf: func() ([]byte, error) { return s.getMIMEMessage(ctx, msgID) },
 				Flags:  make(map[imap.Flag]struct{}, 2),
 			}
@@ -975,8 +1026,8 @@ func (s *session) Fetch(w *imapserver.FetchWriter, numSet imap.NumSet, options *
 			if isRead := gm.GetIsRead(); isRead != nil && *isRead {
 				msg.Flags[imap.FlagSeen] = struct{}{}
 			}
-			mw := w.CreateMessage(uint32(msg.UID))
-			if err := msg.fetch(ctx, mw, options); err != nil {
+			mw := w.CreateMessage(s.idm.seqOf(s.folderID, uid))
+			if err := msg.fetch(ctx, mw, options, uidCmd); err != nil {
 				mw.Close()
 				return err
 			}
@@ -1015,7 +1066,7 @@ func (s *session) Store(w *imapserver.FetchWriter, numSet imap.NumSet, flags *im
 				return nil
 			}
 			uid := s.idm.uidOf(s.folderID, msgID)
-			mw := w.CreateMessage(uint32(uid))
+			mw := w.CreateMessage(s.idm.seqOf(s.folderID, uid))
 			mw.WriteFlags(flags.Flags)
 			mw.WriteUID(uid)
 			return mw.Close()

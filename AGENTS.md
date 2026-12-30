@@ -67,11 +67,19 @@ so prefer targeted offline test packages unless credentials are configured.
 `imap_proxy`/`smtp_proxy` servers, which talk to a fake HTTPS Microsoft Graph
 server (also serving Entra OIDC discovery and the OAuth2 token endpoint).
 It covers CAPABILITY/NAMESPACE, LOGIN (including bad credentials), LIST,
-STATUS, SELECT, FETCH (BODY[], ENVELOPE, BODYSTRUCTURE, flags), UID SEARCH,
+STATUS, SELECT, FETCH (BODY[], BODY[1]/1.MIME/1.TEXT,
+HEADER.FIELDS, ENVELOPE, BODYSTRUCTURE, RFC822.SIZE, INTERNALDATE, flags,
+sequence-number vs UID addressing after EXPUNGE), SEARCH/UID SEARCH,
 STORE, UID EXPUNGE, COPY, MOVE fallback, SMTP AUTH/SendMail, and LOGOUT.
 
+- `encodeCriteria` translates only a subset of IMAP SEARCH keys into Graph
+  `$filter`/`$search` (flag, date, size, text/body, NOT/OR); `NotFlag` (e.g.
+  UNSEEN), `criteria.UID`/`SeqNum` are intersected locally, and other keys
+  are ignored rather than failing.
 - Run with `GRAPH_PROXY_TEST_LOG=1` to enable debug logs of both the proxy
-  and every fake Graph HTTP request/response status.
+  and every fake Graph HTTP request/response status; add
+  `GRAPH_PROXY_DEBUG_WIRE=1` to dump raw IMAP ingress/egress (including
+  credentials).
 - The harness sets `AZURE_AUTHORITY_HOST` and `SSL_CERT_FILE` to the TLS test
   server (`trustTestServerCert`) because azidentity requires an `https`
   authority and uses its own HTTP client/transport. Go caches system roots
@@ -151,10 +159,14 @@ default class name `ApiClient`; keep it.
   `ESEARCH`, `STATUS=SIZE` only **after** authentication (`imapserver` filters
   pre-auth capabilities); `MOVE` is not advertised, so go-imap/v2 clients use
   the standard COPY + STORE \Deleted + UID EXPUNGE fallback.
-- `SELECT`'s `UIDNext` comes from the bbolt `uidMap` of UID-to-Graph-ID
-  mappings seen so far (starts at 1 before any FETCH/SEARCH), not from the
-  Graph message count. FETCH/STORE responses may arrive out of order because
-  `uidMap.forNumSet` runs them in an `errgroup`.
+- `SELECT`'s `UIDNext` comes from the bbolt `uidMap` high-water mark (`N:`
+  bucket) of UIDs assigned so far (starts at 1 before any FETCH/SEARCH), not
+  from the Graph message count; `U:` maps active UIDs to Graph message IDs
+  (removed on EXPUNGE), `M:` keeps msgID->UID forever so UIDs are not reused.
+  Untagged FETCH/STORE/EXPUNGE lines always carry the 1-based **sequence
+  number** (not UID); the `UID` data item is emitted only for UID FETCH or
+  when explicitly requested. FETCH/STORE responses may arrive out of order
+  because `uidMap.forNumSet` runs them in an `errgroup`.
 - The Kiota-generated tree is very large and noisy for searches; scope greps to
   `graph/graph.go`, `graph/msgraphsdk`, `v2`, or `cmd`.
 - `graph/graph-oas-reducer` tests validate the dangling

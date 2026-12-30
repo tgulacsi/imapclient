@@ -1,2 +1,7 @@
 *.swp
+env.sh
 c
+*.csr
+*.key
+*.crt
+*.pem

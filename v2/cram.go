@@ -28,12 +28,8 @@ func (a cramAuth) Start() (mech string, ir []byte, err error) {
 func (a cramAuth) Next(challenge []byte) (response []byte, err error) {
 	h := hmac.New(md5.New, []byte(a.password))
 	h.Write(challenge)
-	n := len(a.username)
-	response = make([]byte, 0, len(a.username)+1+hex.EncodedLen(h.Size()))
-	for i := range n {
-		response[i] = byte(a.username[i])
-	}
-	response[n] = ' '
-	hex.Encode(response[n+1:], h.Sum(nil))
-	return response, nil
+	response = append(append(
+		make([]byte, 0, len(a.username)+1+hex.EncodedLen(h.Size())),
+		a.username...), ' ')
+	return hex.AppendEncode(response, h.Sum(nil)), nil
 }
